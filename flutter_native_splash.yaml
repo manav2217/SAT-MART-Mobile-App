@@ -1,0 +1,15 @@
+# System launch screen (shown by Android/iOS before Flutter starts). Regenerate:
+#   dart run flutter_native_splash:create
+# Evergreen with the white SAT bag, matching the branded intro screen that
+# follows it (lib/screens/splash_screen.dart, Stitch "0. Splash Screen").
+flutter_native_splash:
+  color: "#064E3B" # Evergreen
+  image: ../../branding/source/icon_foreground.png
+  android: true
+  ios: true
+  web: false
+
+  # Android 12+ only allows a centred icon on a plain colour.
+  android_12:
+    image: ../../branding/source/icon_foreground.png
+    color: "#064E3B"

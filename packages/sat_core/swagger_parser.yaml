@@ -1,0 +1,20 @@
+# Generates the Dart client from openapi.json, the customer part of the API's
+# own description (cut out by tool/customer_spec.dart).
+# Run:    dart run swagger_parser
+# Check:  dart run swagger_parser --check     (CI: fails when the files are stale)
+swagger_parser:
+  schema_path: openapi.json
+  output_directory: lib/src/api/gen
+  generation:
+    root_api_class_name: SatApi
+    http_client: dio
+    serializer: plain
+    # A newer API may add a status this app version has never heard of; an
+    # installed app must show something sensible, not crash.
+    unknown_enum_values: preserve
+    naming:
+      replace_rules:
+        # FastAPI names operations "read_me_v1_me_get"; keep the "read_me".
+        - target: methods
+          pattern: '_v1_.*$'
+          replacement: ''

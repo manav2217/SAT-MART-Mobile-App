@@ -1,0 +1,41 @@
+# Checks every pull request and every push to main.
+#
+# Not run here: the live test against a running API (test/live_api_test.dart)
+# and building the Android and iOS apps. Do both locally before a release.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      - name: API client matches openapi.json
+        working-directory: packages/sat_core
+        run: dart run swagger_parser --check
+      - name: Analyze
+        run: |
+          flutter analyze --no-fatal-infos
+          (cd packages/sat_core && flutter analyze --no-fatal-infos)
+      - name: Test the shared package
+        working-directory: packages/sat_core
+        run: flutter test
+      - name: Test the app
+        run: flutter test

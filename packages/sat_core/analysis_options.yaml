@@ -1,0 +1,10 @@
+analyzer:
+  exclude:
+    - build/**
+    # Generated from openapi.json (dart run swagger_parser); not ours to tidy.
+    - lib/src/api/gen/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    prefer_const_constructors: false

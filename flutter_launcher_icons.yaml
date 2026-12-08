@@ -1,0 +1,16 @@
+# App icons. Regenerate after changing branding/source/*:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "../../branding/source/app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true # App Store rejects icons with transparency
+
+  # Android 8+ adaptive icon: white bag on the teal->evergreen gradient.
+  adaptive_icon_background: "../../branding/source/icon_background.png"
+  adaptive_icon_foreground: "../../branding/source/icon_foreground.png"
+  # Android shows only the middle ~2/3 of the adaptive canvas; a 12%
+  # inset makes the bag the same size as in app_icon.png (checked in branding/preview).
+  adaptive_icon_foreground_inset: 12
+  # Android 13+ themed (single-colour) icon.
+  adaptive_icon_monochrome: "../../branding/source/icon_monochrome.png"

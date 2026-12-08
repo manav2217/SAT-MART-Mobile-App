@@ -1,0 +1,117 @@
+# SAT MART mobile app
+
+The shopping app customers use on Android and iOS: browse, cart, checkout
+(cash or Razorpay), orders, addresses and order notifications.
+
+Flutter. All data comes from the SAT MART API (the `backend` repository)
+through a Dart client generated from the API's own description. Supabase is
+used for sign-in only (phone number and one-time code).
+
+One build of the app shops at one store, chosen by `STORE_ID`.
+
+## Run it
+
+You need Flutter 3.50 or newer.
+
+1. Copy `config/env.example.json` to `config/env.json` and fill it in. That
+   file is not committed.
+
+   | Setting | What it is |
+   |---|---|
+   | `API_URL` | Address of the API |
+   | `STORE_ID` | The store this build shops at |
+   | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | The Supabase project used for sign-in. The publishable key, never the service key |
+   | `STORE_NAME` | Shown before the store's details have loaded |
+   | `APP_VERSION` | Sent with error reports |
+
+2. Run:
+
+   ```bash
+   flutter run --dart-define-from-file=config/env.json
+   ```
+
+Push notifications need Firebase's `android/app/google-services.json` (and
+`ios/Runner/GoogleService-Info.plist`). Without them the app runs and simply
+gets no notifications. Neither file is committed.
+
+### Against the API on this computer
+
+Start the API (`docker compose up -d --build` in `backend`), create a shop
+(see the backend README) and use, from the Android emulator:
+
+```
+"API_URL": "http://10.0.2.2:8000"
+```
+
+Debug builds allow plain http for this; release builds do not. Browsing and
+the cart work like this. Signing in needs a real Supabase project whose tokens
+the API is set to accept.
+
+## Checks
+
+```bash
+flutter analyze
+```
+
+```bash
+flutter test
+```
+
+```bash
+(cd packages/sat_core && flutter test)
+```
+
+The app's data layer against a real running API, not a fake (it creates its
+own shop, named `live-…`, in the local database):
+
+```bash
+LIVE_API_URL=http://localhost:8000 flutter test test/live_api_test.dart
+```
+
+CI runs everything except that live test and the native builds.
+
+## When the API changes
+
+The client in `packages/sat_core/lib/src/api/gen` is generated. Do not edit it.
+
+1. Write out the API's description (see the web README, "When the API
+   changes"), or use the copy at `web/openapi.json`.
+2. In `packages/sat_core`, cut it down to what the app calls and regenerate:
+
+   ```bash
+   dart run tool/customer_spec.dart ../../../web/openapi.json
+   ```
+
+   ```bash
+   dart run swagger_parser
+   ```
+
+3. Fix what no longer compiles, usually in `lib/src/api/mappers.dart`.
+
+The API must stay backward compatible: phones keep old versions of the app
+for months. Add fields and calls; do not rename or remove them.
+
+## Layout
+
+```
+lib/                     the app: screens, widgets, cart, services
+packages/sat_core/       shared code
+  lib/src/api/gen/         generated API client
+  lib/src/api/             client setup, API errors, mappers to screen models
+  lib/src/models/          the models the screens are written against
+  lib/src/                 theme, formatting, error wording, error reports
+  openapi.json             the customer part of the API's description
+  tool/customer_spec.dart  cuts the full description down to that part
+```
+
+Things worth knowing:
+
+- **Money.** The API speaks paise. Screens show rupees, and totals shown
+  before an order is placed are a preview; the API works out the real ones.
+- **Stock.** The API tells how many are left only when few are. Otherwise the
+  app knows "in stock" and the API checks the quantity when the order is placed.
+- **Live updates.** No realtime connection. Open order screens ask again every
+  20 seconds; the store's settings every 2 minutes; lists reload when the app
+  comes back to the front. Notifications cover the rest.
+- **Placing an order twice.** Each attempt carries a random key. A retry after
+  a lost connection sends the same key and gets the same order back.
