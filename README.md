@@ -68,7 +68,9 @@ own shop, named `live-…`, in the local database):
 LIVE_API_URL=http://localhost:8000 flutter test test/live_api_test.dart
 ```
 
-CI runs everything except that live test and the native builds.
+CI runs everything except that live test, and also builds the Android and iOS
+release apps (with a throwaway key and the example settings) to catch signing,
+shrinking and manifest problems.
 
 ## Release builds
 
@@ -93,6 +95,18 @@ keyPassword=...
 To try a release build on your own phone without the key, add
 `--android-project-arg allowDebugSigning=true`. That build is signed with
 the debug key: never share it.
+
+Build what you publish obfuscated, with the debug symbols kept apart:
+
+```bash
+flutter build appbundle --release --obfuscate \
+  --split-debug-info=symbols/$(git describe --tags --always) \
+  --dart-define-from-file=config/env.json
+```
+
+(`flutter build ipa` takes the same flags.) Keep each version's `symbols/`
+folder somewhere safe and out of git: without it, crash stack traces from
+that version cannot be read (`flutter symbolize`).
 
 ## When the API changes
 

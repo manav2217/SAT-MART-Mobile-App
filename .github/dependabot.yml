@@ -1,0 +1,22 @@
+# Weekly pull requests for outdated or vulnerable dependencies and actions.
+# Read the changelog of razorpay_flutter and the Firebase plugins before
+# merging their updates: they handle payments and push tokens.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directories: [/, /packages/sat_core]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: [razorpay_flutter, firebase_*]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

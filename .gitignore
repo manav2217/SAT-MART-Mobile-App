@@ -58,3 +58,6 @@ config/env.json
 # Build output and tool caches, in the app and in packages/.
 build/
 .dart_tool/
+
+# Debug symbols of release builds (README, "Release builds"): keep them, but not in git.
+/symbols/
