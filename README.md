@@ -9,7 +9,10 @@ used for sign-in only (phone number and one-time code).
 
 One build of the app shops at one store, chosen by `STORE_ID`.
 
-## Run it
+How it fits with the API and the dashboard:
+[ARCHITECTURE.md](https://github.com/manav2217/SAT-MART-Backend/blob/main/ARCHITECTURE.md).
+
+## Run locally
 
 You need Flutter 3.50 or newer.
 
@@ -72,108 +75,56 @@ CI runs everything except that live test, and also builds the Android and iOS
 release apps (with a throwaway key and the example settings) to catch signing,
 shrinking and manifest problems.
 
-## Release builds
+## Release
 
-A release build is signed with the upload key and refuses to build without
-it. Create the key once and keep the keystore and its password safe (lose
-them and Play support has to reset the upload key):
+### Once
 
-```bash
-keytool -genkeypair -v -keystore ~/satmart-upload.jks -alias upload \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
+- **Upload key.** Create it and keep the keystore and password in two safe
+  places (lost keys need Play support to reset):
 
-Then create `android/key.properties` (git-ignored, never committed):
+  ```bash
+  keytool -genkeypair -v -keystore ~/satmart-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+  ```
 
-```properties
-storeFile=/Users/you/satmart-upload.jks
-storePassword=...
-keyAlias=upload
-keyPassword=...
-```
+  Then fill in `android/key.properties` (git-ignored) with `storeFile`,
+  `storePassword`, `keyAlias=upload` and `keyPassword`.
+- **Store ids and names.** Decide before the first upload; ids cannot change later.
 
-To try a release build on your own phone without the key, add
-`--android-project-arg allowDebugSigning=true`. That build is signed with
-the debug key: never share it.
+  | | Android | iOS |
+  |---|---|---|
+  | Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.customerApp` (Xcode > Runner > Signing & Capabilities) |
+  | Name under the icon | `SAT MART` (`AndroidManifest.xml`) | `Customer App` (`ios/Runner/Info.plist`), still the template's |
 
-Build what you publish obfuscated, with the debug symbols kept apart:
-
-```bash
-flutter build appbundle --release --obfuscate \
-  --split-debug-info=symbols/$(git describe --tags --always) \
-  --dart-define-from-file=config/env.json
-```
-
-(`flutter build ipa` takes the same flags.) Keep each version's `symbols/`
-folder somewhere safe and out of git: without it, crash stack traces from
-that version cannot be read (`flutter symbolize`).
-
-## Publishing to the stores
-
-### Before the first upload (cannot change later)
-
-| | Android | iOS |
-|---|---|---|
-| Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.app` (Xcode > Runner > Signing & Capabilities) |
-| Name under the icon | `SAT MART` (`AndroidManifest.xml`) | `Customer App` (`ios/Runner/Info.plist`, `CFBundleDisplayName`) |
-
-Both stores use the same id. The iOS name is still the template's: decide it
-before the first upload. An id cannot be changed once the app is in a store.
-Firebase's iOS app must be registered with this bundle id
-(`com.satmart.app`), and `GoogleService-Info.plist` downloaded for it.
+- **Play Console:** turn on Play App Signing; fill in the store listing,
+  content rating, data safety (phone, name, addresses, orders; payments via
+  Razorpay) and a privacy policy address.
+- **Apple:** select the team and enable Push Notifications in Xcode; upload
+  the APNs key to Firebase, or pushes never reach iPhones.
 
 ### Each release
 
-1. Raise `version:` in `pubspec.yaml`: `1.0.1+2` is version 1.0.1, build 2.
-   The build number must go up for every upload to either store. Set
-   `APP_VERSION` in `config/env.json` to match, so error reports name the version.
-2. Tag the commit: `git tag v1.0.1 && git push origin v1.0.1`. The symbols
-   folder below is named after the tag.
-3. Build with the production `config/env.json` and the Firebase files in place
-   (`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`).
-
-**Android (Google Play)**
-
-```bash
-flutter build appbundle --release --obfuscate \
-  --split-debug-info=symbols/$(git describe --tags --always) \
-  --dart-define-from-file=config/env.json
-```
-
-- Upload `build/app/outputs/bundle/release/app-release.aab` in Play Console >
-  Testing > Internal testing first, try it on a phone, then promote it to Production.
-- First time only: turn on **Play App Signing** (Play keeps the app signing
-  key; your keystore is only the upload key), and fill in the store listing,
-  content rating, the data safety form (phone number, name, addresses and
-  order history are collected; payments go through Razorpay) and a privacy
-  policy address.
-
-**iOS (App Store)**
-
-```bash
-flutter build ipa --release --obfuscate \
-  --split-debug-info=symbols/$(git describe --tags --always) \
-  --dart-define-from-file=config/env.json
-```
-
-- Needs a Mac with Xcode and the Apple Developer team selected in Xcode >
-  Runner > Signing & Capabilities, with Push Notifications enabled there.
-- First time only: in Firebase, upload the APNs key (Apple Developer > Keys),
-  or pushes never reach iPhones.
-- Upload `build/ios/ipa/*.ipa` with Xcode's Organizer or the Transporter app,
-  try it through TestFlight, then submit for review in App Store Connect
-  (privacy details as for Play's data safety form).
-
-4. Keep that version's `symbols/` folder (outside git) next to the tag name.
-   Crash stack traces from the store are unreadable without it:
+1. Raise `version:` in `pubspec.yaml` (`1.0.1+2` = version 1.0.1, build 2;
+   the build number must always go up) and set `APP_VERSION` in
+   `config/env.json` to match.
+2. Tag it: `git tag v1.0.1 && git push origin v1.0.1`.
+3. With the production `config/env.json` and the Firebase files in place, build:
 
    ```bash
-   flutter symbolize -i crash.txt -d symbols/v1.0.1/app.android-arm64.symbols
+   flutter build appbundle --release --obfuscate --split-debug-info=symbols/$(git describe --tags --always) --dart-define-from-file=config/env.json
    ```
 
-CI builds both release apps on every push with a throwaway key and the
-example settings, so signing or shrinking problems show up there first; those
-builds are not for the stores.
+   For iOS use `flutter build ipa` with the same flags.
+4. Upload `build/app/outputs/bundle/release/app-release.aab` to Play's
+   internal testing track, and `build/ios/ipa/*.ipa` with Transporter to
+   TestFlight. Try both on a phone, then promote to production.
+5. Keep that version's `symbols/` folder outside git. Without it crash
+   traces cannot be read (`flutter symbolize -i crash.txt -d symbols/v1.0.1/app.android-arm64.symbols`).
+
+To try a release build on your phone without the upload key, add
+`--android-project-arg allowDebugSigning=true`. Never share that build.
+
+CI builds both release apps on every push with a throwaway key, to catch
+signing and shrinking problems early; those builds are not for the stores.
 
 ## When the API changes
 
@@ -209,7 +160,7 @@ packages/sat_core/       shared code
   tool/customer_spec.dart  cuts the full description down to that part
 ```
 
-Things worth knowing:
+## Notes
 
 - **Money.** The API speaks paise. Screens show rupees, and totals shown
   before an order is placed are a preview; the API works out the real ones.
