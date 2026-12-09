@@ -88,12 +88,10 @@ shrinking and manifest problems.
 
   Then fill in `android/key.properties` (git-ignored) with `storeFile`,
   `storePassword`, `keyAlias=upload` and `keyPassword`.
-- **Store ids and names.** Decide before the first upload; ids cannot change later.
-
-  | | Android | iOS |
-  |---|---|---|
-  | Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.customerApp` (Xcode > Runner > Signing & Capabilities) |
-  | Name under the icon | `SAT MART` (`AndroidManifest.xml`) | `Customer App` (`ios/Runner/Info.plist`), still the template's |
+- **Store ids and names.** Both stores use id `com.satmart.app` and the name
+  `SAT MART` (`android/app/build.gradle.kts`, `AndroidManifest.xml`,
+  `ios/Runner/Info.plist`, Xcode > Runner > Signing & Capabilities). An id
+  cannot change after the first upload. Firebase's iOS app must use the same id.
 
 - **Play Console:** turn on Play App Signing; fill in the store listing,
   content rating, data safety (phone, name, addresses, orders; payments via
