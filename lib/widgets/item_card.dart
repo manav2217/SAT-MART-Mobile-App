@@ -34,10 +34,10 @@ class PriceBlock extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(rupees(item.price), style: style, maxLines: 1),
+            child: Text(rupees(item.pricePaise), style: style, maxLines: 1),
           ),
-          if (item.mrp > item.price)
-            Text(rupees(item.mrp), style: SatText.mrp, maxLines: 1),
+          if (item.mrpPaise > item.pricePaise)
+            Text(rupees(item.mrpPaise), style: SatText.mrp, maxLines: 1),
         ],
       );
 }

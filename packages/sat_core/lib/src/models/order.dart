@@ -1,4 +1,3 @@
-import '../format.dart';
 import 'address.dart';
 
 enum OrderStatus {
@@ -26,30 +25,20 @@ class OrderLine {
   final String? itemId;
   final String name;
   final String? unit;
-  final double price;
-  final double mrp;
+  final int pricePaise;
+  final int mrpPaise;
   final double qty;
-  final double lineTotal;
+  final int lineTotalPaise;
 
   const OrderLine({
     this.itemId,
     required this.name,
     this.unit,
-    required this.price,
-    this.mrp = 0,
+    required this.pricePaise,
+    this.mrpPaise = 0,
     required this.qty,
-    required this.lineTotal,
+    required this.lineTotalPaise,
   });
-
-  factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
-        itemId: j['item_id'] as String?,
-        name: j['name'] as String,
-        unit: j['unit'] as String?,
-        price: toDouble(j['price']),
-        mrp: toDouble(j['mrp']),
-        qty: toDouble(j['qty']),
-        lineTotal: toDouble(j['line_total']),
-      );
 }
 
 class Order {
@@ -66,9 +55,11 @@ class Order {
 
   /// 'pending' | 'paid' | 'failed' | 'refunded'
   final String paymentStatus;
-  final double subtotal;
-  final double deliveryFee;
-  final double total;
+
+  /// Null for a row of the order list, which carries only the total.
+  final int? subtotalPaise;
+  final int? deliveryFeePaise;
+  final int totalPaise;
   final Address? address;
   final String? customerName;
   final String? customerPhone;
@@ -84,9 +75,9 @@ class Order {
     required this.fulfillment,
     required this.paymentMethod,
     required this.paymentStatus,
-    required this.subtotal,
-    required this.deliveryFee,
-    required this.total,
+    this.subtotalPaise,
+    this.deliveryFeePaise,
+    required this.totalPaise,
     this.address,
     this.customerName,
     this.customerPhone,
@@ -101,27 +92,4 @@ class Order {
   String get paymentLabel => paymentMethod == 'cod'
       ? (isDelivery ? 'Cash/UPI on delivery' : 'Pay at store')
       : 'Online payment';
-
-  factory Order.fromJson(Map<String, dynamic> j) => Order(
-        id: j['id'] as String,
-        orderNo: (j['order_no'] as num).toInt(),
-        userId: j['user_id'] as String,
-        status: OrderStatus.parse(j['status'] as String?),
-        fulfillment: j['fulfillment'] as String? ?? 'delivery',
-        paymentMethod: j['payment_method'] as String? ?? 'cod',
-        paymentStatus: j['payment_status'] as String? ?? 'pending',
-        subtotal: toDouble(j['subtotal']),
-        deliveryFee: toDouble(j['delivery_fee']),
-        total: toDouble(j['total']),
-        address: j['address'] is Map
-            ? Address.fromJson(Map<String, dynamic>.from(j['address'] as Map))
-            : null,
-        customerName: j['customer_name'] as String?,
-        customerPhone: j['customer_phone'] as String?,
-        notes: j['notes'] as String?,
-        createdAt: toDate(j['created_at']) ?? DateTime.now(),
-        lines: (j['order_items'] as List? ?? [])
-            .map((e) => OrderLine.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-      );
 }

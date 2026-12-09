@@ -70,6 +70,30 @@ LIVE_API_URL=http://localhost:8000 flutter test test/live_api_test.dart
 
 CI runs everything except that live test and the native builds.
 
+## Release builds
+
+A release build is signed with the upload key and refuses to build without
+it. Create the key once and keep the keystore and its password safe (lose
+them and Play support has to reset the upload key):
+
+```bash
+keytool -genkeypair -v -keystore ~/satmart-upload.jks -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then create `android/key.properties` (git-ignored, never committed):
+
+```properties
+storeFile=/Users/you/satmart-upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+To try a release build on your own phone without the key, add
+`--android-project-arg allowDebugSigning=true`. That build is signed with
+the debug key: never share it.
+
 ## When the API changes
 
 The client in `packages/sat_core/lib/src/api/gen` is generated. Do not edit it.

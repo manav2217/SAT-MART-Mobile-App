@@ -135,15 +135,28 @@ class PushService {
   }
 
   /// Call before signing out so this phone stops getting the old account's updates.
+  ///
+  /// Tells the API first. That can fail (offline), and after signing out no
+  /// one can ask again for this account, so the phone's id is also dropped at
+  /// Firebase: pushes to it fail from then on and the API forgets it. Signing
+  /// in again registers a fresh id.
   static Future<void> unregister() async {
+    if (!_ready) return;
     final t = _token;
-    if (!_ready || t == null || supa.auth.currentUser == null) return;
-    try {
-      await api.notifications.unregisterDevice(body: gen.DeviceOut(token: t));
-    } catch (e) {
-      logError(e, null, 'push_service');
+    if (t != null && supa.auth.currentUser != null) {
+      try {
+        await api.notifications.unregisterDevice(body: gen.DeviceOut(token: t));
+      } catch (e) {
+        logError(e, null, 'push unregister');
+      }
     }
+    _token = null;
     _registered = false;
+    try {
+      await FirebaseMessaging.instance.unregister();
+    } catch (e) {
+      logError(e, null, 'push unregister (Firebase)');
+    }
   }
 
   static Future<void> _showForeground(RemoteMessage m) async {

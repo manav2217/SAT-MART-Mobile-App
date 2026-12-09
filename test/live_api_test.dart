@@ -108,7 +108,7 @@ void main() {
     expect(rest.items.map((i) => i.name), ['Tata Salt']);
     expect(rest.next, isNull);
     expect(dearest.first.name, 'Amul Ghee');
-    expect(dearest.first.price, 619.5);
+    expect(dearest.first.pricePaise, 61950);
     expect(dearest.first.categoryName, 'Kirana');
     expect(await CatalogApi.countItems(categoryId: ids['Kirana']), 4);
     expect((await CatalogApi.items(search: 'salt')).single.name, 'Tata Salt');
@@ -174,12 +174,13 @@ void main() {
           ],
           fulfillment: 'delivery',
           paymentMethod: 'cod',
+          expectedTotalPaise: 14400,
           addressId: home.id,
           notes: 'Ring the bell',
         );
     final placed = await place();
     final again = await place();
-    expect(placed.total, 144);
+    expect(placed.totalPaise, 14400);
     expect(again.id, placed.id, reason: 'same key, same order, not a second');
 
     final listed = await OrderService.myOrders().first;
@@ -219,6 +220,7 @@ void main() {
       ],
       fulfillment: 'pickup',
       paymentMethod: 'cod',
+      expectedTotalPaise: 5 * 61950,
     ).then<Object?>((_) => null, onError: (Object e) => e);
 
     final problem = ApiException.from(e as DioException)!;
@@ -236,6 +238,7 @@ void main() {
       ],
       fulfillment: 'pickup',
       paymentMethod: 'cod',
+      expectedTotalPaise: 3 * 61950,
     );
     expect((await CatalogApi.itemsByIds([ids['Amul Ghee']!])).single.inStock,
         isFalse);

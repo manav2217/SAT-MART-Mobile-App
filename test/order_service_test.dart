@@ -60,12 +60,13 @@ void main() {
         items: cart,
         fulfillment: 'pickup',
         paymentMethod: 'cod',
+        expectedTotalPaise: 5400,
         notes: '  ',
       );
 
       expect(placed.id, 'o-1');
       expect(placed.orderNo, 1001);
-      expect(placed.total, 54);
+      expect(placed.totalPaise, 5400);
       expect(placed.razorpay, isNull);
       final sent = server.requests.single;
       expect(
@@ -77,6 +78,7 @@ void main() {
         ],
         'fulfillment': 'pickup',
         'payment_method': 'cod',
+        'expected_total_paise': 5400,
       });
     });
 
@@ -89,7 +91,8 @@ void main() {
             orderKey: 'key-1',
             items: cart,
             fulfillment: 'pickup',
-            paymentMethod: 'cod');
+            paymentMethod: 'cod',
+            expectedTotalPaise: 5400);
         expect(placed.id, 'o-1', reason: 'status $status');
       }
     });
@@ -107,6 +110,7 @@ void main() {
           items: cart,
           fulfillment: 'delivery',
           paymentMethod: 'online',
+          expectedTotalPaise: 5400,
           addressId: 'a-1',
           notes: 'Ring the bell');
 
@@ -144,7 +148,8 @@ void main() {
               orderKey: 'key-1',
               items: cart,
               fulfillment: 'pickup',
-              paymentMethod: 'online'),
+              paymentMethod: 'online',
+              expectedTotalPaise: 5400),
           throwsA(isA<DioException>()));
 
       expect(server.requests.last.path, '/v1/orders/o-1/cancel');
@@ -165,7 +170,8 @@ void main() {
           orderKey: 'key-1',
           items: cart,
           fulfillment: 'pickup',
-          paymentMethod: 'online');
+          paymentMethod: 'online',
+          expectedTotalPaise: 5400);
 
       dead = true;
       final failed =
@@ -199,9 +205,7 @@ void main() {
         fulfillment: 'pickup',
         paymentMethod: 'cod',
         paymentStatus: 'pending',
-        subtotal: 1,
-        deliveryFee: 0,
-        total: 1,
+        totalPaise: 100,
         createdAt: DateTime(2026));
 
     test('loads at once, then again on a timer while watched', () async {
@@ -272,7 +276,7 @@ void main() {
           {'store_id': 'store-test', 'limit': '50'});
       final o = orders.single;
       expect(o.status, OrderStatus.outForDelivery);
-      expect(o.total, 125.5);
+      expect(o.totalPaise, 12550);
       expect(o.isPaid, isTrue);
       expect(o.lines, isEmpty, reason: 'the list has no lines; detail does');
     });

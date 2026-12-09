@@ -7,8 +7,11 @@ final _rupeeShort =
 final _dateTime = DateFormat('d MMM yyyy, h:mm a');
 final _date = DateFormat('d MMM');
 
-String rupees(num v) =>
-    v == v.roundToDouble() ? _rupeeShort.format(v) : _rupee.format(v);
+/// Money is whole paise everywhere in the app (as the API sends it); it
+/// becomes rupees only here, for display.
+String rupees(int paise) => paise % 100 == 0
+    ? _rupeeShort.format(paise ~/ 100)
+    : _rupee.format(paise / 100);
 String formatDateTime(DateTime d) => _dateTime.format(d.toLocal());
 String formatShortDate(DateTime d) => _date.format(d.toLocal());
 

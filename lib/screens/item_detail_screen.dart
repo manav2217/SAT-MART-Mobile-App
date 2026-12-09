@@ -106,9 +106,9 @@ class ItemDetailScreen extends StatelessWidget {
                     spacing: 10,
                     runSpacing: 6,
                     children: [
-                      Text(rupees(item.price), style: SatText.priceHero),
-                      if (item.mrp > item.price)
-                        Text(rupees(item.mrp),
+                      Text(rupees(item.pricePaise), style: SatText.priceHero),
+                      if (item.mrpPaise > item.pricePaise)
+                        Text(rupees(item.mrpPaise),
                             style: SatText.mrp.copyWith(fontSize: 15)),
                       if (item.discountPercent > 0)
                         OfferBadge(item.discountPercent),
@@ -164,7 +164,7 @@ class ItemDetailScreen extends StatelessWidget {
                     children: [
                       Text(qty > 1 ? 'Total for $qty' : 'Total price',
                           style: t.bodySmall),
-                      Text(rupees(item.price * (qty == 0 ? 1 : qty)),
+                      Text(rupees(item.pricePaise * (qty == 0 ? 1 : qty)),
                           style: SatText.priceHero),
                     ],
                   ),

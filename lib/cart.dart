@@ -8,7 +8,7 @@ class CartLine {
   final Item item;
   int qty;
   CartLine(this.item, this.qty);
-  double get total => item.price * qty;
+  int get totalPaise => item.pricePaise * qty;
 }
 
 /// Where the cart is kept between app launches (a phone setting store in the
@@ -45,13 +45,13 @@ class Cart extends ChangeNotifier {
   List<CartLine> get lines => _lines.values.toList();
   bool get isEmpty => _lines.isEmpty;
   int get count => _lines.values.fold(0, (s, l) => s + l.qty);
-  double get subtotal => _lines.values.fold(0.0, (s, l) => s + l.total);
-  double get savings => _lines.values.fold(
-      0.0,
+  int get subtotalPaise => _lines.values.fold(0, (s, l) => s + l.totalPaise);
+  int get savingsPaise => _lines.values.fold(
+      0,
       (s, l) =>
           s +
-          (l.item.mrp > l.item.price
-              ? (l.item.mrp - l.item.price) * l.qty
+          (l.item.mrpPaise > l.item.pricePaise
+              ? (l.item.mrpPaise - l.item.pricePaise) * l.qty
               : 0));
 
   int qtyOf(String itemId) => _lines[itemId]?.qty ?? 0;
@@ -128,15 +128,29 @@ class Cart extends ChangeNotifier {
     notifyListeners();
 
     if (fetch == null) return;
+    try {
+      await refresh(fetch, only: saved.keys);
+    } catch (_) {
+      // Logged by refresh; the saved cart stays as it was.
+    }
+  }
+
+  /// Brings prices and stock up to date from the server: items no longer sold
+  /// are dropped and quantities above the stock are reduced. Throws when
+  /// [fetch] fails (logged first), leaving the cart as it was.
+  Future<void> refresh(Future<List<Item>> Function(List<String> ids) fetch,
+      {Iterable<String>? only}) async {
+    final ids = (only ?? _lines.keys).toList();
+    if (ids.isEmpty) return;
     final List<Item> fresh;
     try {
-      fresh = await fetch(saved.keys.toList());
+      fresh = await fetch(ids);
     } catch (e, st) {
       logError(e, st, 'cart refresh');
-      return;
+      rethrow;
     }
     final byId = {for (final i in fresh) i.id: i};
-    for (final id in saved.keys) {
+    for (final id in ids) {
       final line = _lines[id];
       if (line == null) continue;
       final item = byId[id];

@@ -7,12 +7,28 @@ plugins {
 }
 
 // Release signing key. android/key.properties (never committed) points to the
-// upload keystore; create both with scripts/create_upload_key.sh.
+// upload keystore; create both as the README says ("Release builds").
 val keyProperties = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 val hasReleaseKey = keyProperties.getProperty("storeFile") != null
+// Only for trying a release build on your own phone without the upload key:
+//   flutter run --release --android-project-arg allowDebugSigning=true
+// Such a build is signed with the debug key, which anyone can get, so it must
+// never be shared: another "update" signed with that key would replace it.
+val allowDebugSigning = (findProperty("allowDebugSigning") as String?) == "true"
+
+gradle.taskGraph.whenReady {
+    val releasing = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (releasing && !hasReleaseKey && !allowDebugSigning) {
+        throw GradleException(
+            "No release key: android/key.properties is missing (see 'Release builds' in the README). " +
+            "To try a release build on your own phone only, add " +
+            "--android-project-arg allowDebugSigning=true."
+        )
+    }
+}
 
 android {
     // Kotlin package of the code; it doesn't have to match the store id below.
@@ -57,9 +73,8 @@ android {
 
     buildTypes {
         release {
-            // Upload key when android/key.properties exists; otherwise the debug key,
-            // so `flutter run --release` still works on a dev machine. Debug-signed
-            // builds are rejected by the Play Store.
+            // The upload key from android/key.properties. The debug key only when
+            // asked for with allowDebugSigning (see the top of this file).
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release")
                             else signingConfigs.getByName("debug")
             // Keep Razorpay classes when R8 shrinks the release build.

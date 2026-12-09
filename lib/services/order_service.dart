@@ -7,12 +7,12 @@ import 'package:sat_core/api.dart' as gen;
 class PlacedOrder {
   final String id;
   final int orderNo;
-  final double total;
+  final int totalPaise;
 
   /// Present only for online payment: what Razorpay Checkout needs to open.
   final Map<String, dynamic>? razorpay;
 
-  PlacedOrder(this.id, this.orderNo, this.total, this.razorpay);
+  PlacedOrder(this.id, this.orderNo, this.totalPaise, this.razorpay);
 }
 
 /// How often screens that show live order status ask the API again.
@@ -32,13 +32,16 @@ class OrderService {
   /// Places the order and, for online payment, starts the payment.
   ///
   /// The API works out prices and totals itself; [items] only says what and
-  /// how many. Safe to call again with the same [orderKey] after a lost
-  /// connection.
+  /// how many. [expectedTotalPaise] is the total the customer was shown: if
+  /// prices changed since, the API refuses with `order.price_changed` (and
+  /// the new total) instead of charging a different amount. Safe to call
+  /// again with the same [orderKey] after a lost connection.
   static Future<PlacedOrder> createOrder({
     required String orderKey,
     required List<Map<String, dynamic>> items,
     required String fulfillment,
     required String paymentMethod,
+    required int expectedTotalPaise,
     String? addressId,
     String? notes,
   }) async {
@@ -57,9 +60,10 @@ class OrderService {
         paymentMethod: gen.PaymentMethod.fromJson(paymentMethod),
         addressId: addressId,
         notes: note.isEmpty ? null : note,
+        expectedTotalPaise: expectedTotalPaise,
       ),
     );
-    final total = rupeesFromPaise(order.totalPaise);
+    final total = order.totalPaise;
     if (paymentMethod != 'online') {
       return PlacedOrder(order.id, order.orderNo, total, null);
     }

@@ -279,10 +279,11 @@ void main() {
     Item item(Map<String, Object?> json) =>
         itemFromApi(gen.ItemOut.fromJson(json));
 
-    test('prices arrive in paise and are shown in rupees', () {
+    test('prices stay in paise, exactly as the API sends them', () {
       final i = item(itemJson('i', 'Ghee', price: 61950, mrp: 65000));
-      expect(i.price, 619.5);
-      expect(i.mrp, 650);
+      expect(i.pricePaise, 61950);
+      expect(i.mrpPaise, 65000);
+      expect(rupees(i.pricePaise), '₹619.50');
       expect(i.discountPercent, 5);
     });
 
@@ -336,14 +337,32 @@ void main() {
 
       expect(o.displayNo, '#1042');
       expect(o.status, OrderStatus.packed);
-      expect([o.subtotal, o.deliveryFee, o.total], [54, 20, 74]);
+      expect([o.subtotalPaise, o.deliveryFeePaise, o.totalPaise],
+          [5400, 2000, 7400]);
       expect(o.isDelivery, isTrue);
       expect(o.paymentLabel, 'Cash/UPI on delivery');
       expect(o.address!.oneLine, '12 Station Road, Anand - 388001');
       expect(o.createdAt.toUtc(), DateTime.utc(2026, 12, 9, 6, 30));
       final line = o.lines.single;
-      expect([line.name, line.qty, line.price, line.lineTotal],
-          ['Tata Salt', 2, 27, 54]);
+      expect([line.name, line.qty, line.pricePaise, line.lineTotalPaise],
+          ['Tata Salt', 2, 2700, 5400]);
+    });
+
+    test('a row of the order list does not make up a subtotal or fee', () {
+      final o = orderFromSummary(gen.OrderSummary.fromJson({
+        'id': 'o-1',
+        'store_id': 's-1',
+        'order_no': 1042,
+        'status': 'placed',
+        'fulfillment': 'delivery',
+        'payment_method': 'cod',
+        'payment_status': 'pending',
+        'total_paise': 7400,
+        'created_at': '2026-12-09T06:30:00Z',
+      }));
+      expect(o.totalPaise, 7400);
+      expect(o.subtotalPaise, isNull);
+      expect(o.deliveryFeePaise, isNull);
     });
 
     test('a status from a newer API does not crash an older app', () {
@@ -375,9 +394,9 @@ void main() {
       expect(s.storeName, 'Test Mart');
       expect(s.isOpen, isFalse);
       expect(s.pickupEnabled, isFalse);
-      expect(s.deliveryFeeFor(499), 25);
-      expect(s.deliveryFeeFor(500), 0);
-      expect(s.minOrderAmount, 100);
+      expect(s.deliveryFeeFor(49999), 2500);
+      expect(s.deliveryFeeFor(50000), 0);
+      expect(s.minOrderPaise, 10000);
       expect(s.deliveryPincodes, ['388001']);
     });
 

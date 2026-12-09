@@ -31,11 +31,12 @@ void main() {
   const atta = Item(
       id: 'a',
       name: 'Atta',
-      price: 279,
-      mrp: 305,
+      pricePaise: 27900,
+      mrpPaise: 30500,
       stock: 5,
       categoryName: 'Staples');
-  const salt = Item(id: 's', name: 'Salt', price: 27, mrp: 28, stock: 100);
+  const salt =
+      Item(id: 's', name: 'Salt', pricePaise: 2700, mrpPaise: 2800, stock: 100);
 
   setUp(() => errorLogSink = (_) {});
   tearDown(() => errorLogSink = null);
@@ -101,7 +102,7 @@ void main() {
       expect(cart.qtyOf('s'), 1);
       expect(cart.lines.firstWhere((l) => l.item.id == 'a').item.categoryName,
           'Staples');
-      expect(cart.subtotal, 279 * 3 + 27);
+      expect(cart.subtotalPaise, 27900 * 3 + 2700);
     });
 
     test('prices and stock are refreshed from the server', () async {
@@ -110,19 +111,25 @@ void main() {
       await cart.restore(fetch: (ids) async {
         expect(ids, ['a']);
         return [
-          const Item(id: 'a', name: 'Atta', price: 299, mrp: 320, stock: 9)
+          const Item(
+              id: 'a',
+              name: 'Atta',
+              pricePaise: 29900,
+              mrpPaise: 32000,
+              stock: 9)
         ];
       });
-      expect(cart.lines.single.item.price, 299);
-      expect(cart.subtotal, 598);
+      expect(cart.lines.single.item.pricePaise, 29900);
+      expect(cart.subtotalPaise, 59800);
     });
 
     test('quantity is reduced to the current stock', () async {
       final data = await savedCart([(atta, 5)]);
       final cart = Cart(storage: MemoryStorage(data));
       await cart.restore(
-          fetch: (_) async =>
-              [const Item(id: 'a', name: 'Atta', price: 279, stock: 2.7)]);
+          fetch: (_) async => [
+                const Item(id: 'a', name: 'Atta', pricePaise: 27900, stock: 2.7)
+              ]);
       expect(cart.qtyOf('a'), 2);
     });
 
@@ -132,7 +139,7 @@ void main() {
       final cart = Cart(storage: store);
       await cart.restore(
           fetch: (_) async =>
-              [const Item(id: 's', name: 'Salt', price: 27, stock: 0)]);
+              [const Item(id: 's', name: 'Salt', pricePaise: 2700, stock: 0)]);
       expect(cart.isEmpty, isTrue);
       await settle();
       expect(store.data, isNull);
@@ -191,5 +198,21 @@ void main() {
       await cart.restore();
       expect(cart.qtyOf('a'), 1, reason: 'live cart wins over the saved copy');
     });
+  });
+
+  test('refresh after "prices changed" shows the new prices', () async {
+    final cart = Cart()
+      ..add(atta)
+      ..add(atta);
+    await cart.refresh((ids) async {
+      expect(ids, ['a']);
+      return [const Item(id: 'a', name: 'Atta', pricePaise: 29900, stock: 9)];
+    });
+    expect(cart.subtotalPaise, 59800);
+
+    // Offline: the cart stays as it was and the caller is told.
+    await expectLater(
+        cart.refresh((_) async => throw Exception('offline')), throwsException);
+    expect(cart.subtotalPaise, 59800);
   });
 }

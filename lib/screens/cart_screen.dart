@@ -32,9 +32,9 @@ class CartScreen extends StatelessWidget {
       );
     }
 
-    final belowMin = cart.subtotal < s.minOrderAmount;
-    final threshold = s.deliveryEnabled ? s.freeDeliveryAbove : null;
-    final fee = s.deliveryEnabled ? s.deliveryFeeFor(cart.subtotal) : null;
+    final belowMin = cart.subtotalPaise < s.minOrderPaise;
+    final threshold = s.deliveryEnabled ? s.freeDeliveryAbovePaise : null;
+    final fee = s.deliveryEnabled ? s.deliveryFeeFor(cart.subtotalPaise) : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -52,14 +52,14 @@ class CartScreen extends StatelessWidget {
         children: [
           if (threshold != null) ...[
             _FreeDeliveryProgress(
-                subtotal: cart.subtotal, threshold: threshold),
+                subtotal: cart.subtotalPaise, threshold: threshold),
             const SizedBox(height: 12),
           ],
           for (final line in cart.lines) ...[
             _CartLineCard(line: line),
             const SizedBox(height: 10),
           ],
-          if (cart.savings > 0) ...[
+          if (cart.savingsPaise > 0) ...[
             const SizedBox(height: 2),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -69,7 +69,7 @@ class CartScreen extends StatelessWidget {
               child: Row(children: [
                 const Icon(Icons.savings_outlined, color: SatColors.evergreen),
                 const SizedBox(width: 10),
-                Text('You save ${rupees(cart.savings)}',
+                Text('You save ${rupees(cart.savingsPaise)}',
                     style: t.titleSmall?.copyWith(color: SatColors.evergreen)),
                 const Spacer(),
                 Text('vs. MRP',
@@ -79,9 +79,9 @@ class CartScreen extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           BillSummary(
-            itemTotal: cart.subtotal,
+            itemTotal: cart.subtotalPaise,
             deliveryFee: fee,
-            toPay: cart.subtotal + (fee ?? 0),
+            toPay: cart.subtotalPaise + (fee ?? 0),
           ),
           if (s.pickupEnabled && fee != null && fee > 0)
             Padding(
@@ -96,8 +96,8 @@ class CartScreen extends StatelessWidget {
         above: !s.isOpen
             ? const _Warning('The store is not taking orders right now.')
             : belowMin
-                ? _Warning('Minimum order is ${rupees(s.minOrderAmount)}. '
-                    'Add ${rupees(s.minOrderAmount - cart.subtotal)} more.')
+                ? _Warning('Minimum order is ${rupees(s.minOrderPaise)}. '
+                    'Add ${rupees(s.minOrderPaise - cart.subtotalPaise)} more.')
                 : null,
         child: SizedBox(
           width: double.infinity,
@@ -146,8 +146,8 @@ class CartScreen extends StatelessWidget {
 }
 
 class _FreeDeliveryProgress extends StatelessWidget {
-  final double subtotal;
-  final double threshold;
+  final int subtotal;
+  final int threshold;
   const _FreeDeliveryProgress(
       {required this.subtotal, required this.threshold});
 
@@ -231,13 +231,13 @@ class _CartLineCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(rupees(line.total),
+                            Text(rupees(line.totalPaise),
                                 style: SatText.price.copyWith(fontSize: 18)),
                             if (line.qty > 1)
-                              Text('${line.qty} × ${rupees(item.price)}',
+                              Text('${line.qty} × ${rupees(item.pricePaise)}',
                                   style: t.bodySmall)
-                            else if (item.mrp > item.price)
-                              Text(rupees(item.mrp), style: SatText.mrp),
+                            else if (item.mrpPaise > item.pricePaise)
+                              Text(rupees(item.mrpPaise), style: SatText.mrp),
                           ],
                         ),
                       ),

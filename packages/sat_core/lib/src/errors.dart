@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'api/api_client.dart';
 import 'config.dart';
@@ -30,13 +30,15 @@ const serverErrorMessage =
 @visibleForTesting
 void Function(String line)? errorLogSink;
 
-/// Called for every logged error in addition to the log (see ErrorReporter).
-void Function(Object error, String line, String? where)? onErrorLogged;
+/// Called for every logged error (see ErrorReporter) with [reportLine]: a
+/// short summary that leaves out free text from the API or other services.
+void Function(Object error, String summary, String? where)? onErrorLogged;
 
 Object? _lastLogged;
 
-/// Writes the full technical details of [e] to the logs (logcat, Xcode, or the
-/// browser console). Never shown to users.
+/// Writes the full technical details of [e] to the debug console. Release
+/// builds print nothing: anything on a phone's log can be read over a cable.
+/// Never shown to users.
 void logError(Object e, [StackTrace? stack, String? where]) {
   // Error views call friendlyError() in build(); log each error object once.
   if (identical(e, _lastLogged)) return;
@@ -52,14 +54,8 @@ void logError(Object e, [StackTrace? stack, String? where]) {
   } else if (e is DioException) {
     b.write('${e.requestOptions.method} ${e.requestOptions.path} '
         'type=${e.type.name} error=${e.error}');
-  } else if (e is PostgrestException) {
-    b.write('code=${e.code} message=${e.message} details=${e.details} hint=${e.hint}');
   } else if (e is AuthException) {
     b.write('status=${e.statusCode} code=${e.code} message=${e.message}');
-  } else if (e is StorageException) {
-    b.write('status=${e.statusCode} error=${e.error} message=${e.message}');
-  } else if (e is FunctionException) {
-    b.write('status=${e.status} reason=${e.reasonPhrase} details=${e.details}');
   } else {
     b.write(e);
   }
@@ -67,18 +63,54 @@ void logError(Object e, [StackTrace? stack, String? where]) {
   final sink = errorLogSink;
   if (sink != null) {
     sink(line);
-  } else {
+  } else if (kDebugMode) {
     debugPrint(line);
     if (stack != null) debugPrint(stack.toString());
   }
   final hook = onErrorLogged;
   if (hook != null) {
     try {
-      hook(e, line, where);
+      hook(e, reportLine(e, stack), where);
     } catch (_) {
       // Reporting must never break the app.
     }
   }
+}
+
+/// What is sent about [e] in an error report: the kind of error, status and
+/// code, the request id the API logs under, and where in the code it
+/// happened. Not the API's `detail`, a payment provider's message or other
+/// free text, which may name the customer or their address.
+String reportLine(Object e, [StackTrace? stack]) {
+  final b = StringBuffer(e.runtimeType.toString());
+  final api = e is DioException ? ApiException.from(e) : null;
+  if (e is DioException) {
+    b.write(' ${e.requestOptions.method} ${e.requestOptions.path}');
+    b.write(api == null
+        ? ' type=${e.type.name}'
+        : ' status=${api.status} code=${api.code} request=${api.requestId}');
+  } else if (e is ApiException) {
+    b.write(' status=${e.status} code=${e.code} request=${e.requestId}');
+  } else if (e is AuthException) {
+    b.write(' status=${e.statusCode} code=${e.code}');
+  } else if (e is Error || e is Exception) {
+    // A programming error: its message is written by developers. Only the
+    // first line, as some (FormatException) add the text they choke on.
+    final text = e.toString().split('\n').first;
+    b.write(': ${text.length > 120 ? text.substring(0, 120) : text}');
+  }
+  final frame = stack == null ? null : _topFrame(stack);
+  if (frame != null) b.write(' at $frame');
+  return b.toString();
+}
+
+/// The first frame of our own code, e.g. "package:customer_app/cart.dart:63".
+String? _topFrame(StackTrace stack) {
+  final match = RegExp(r'\((package:[^)]+?):(\d+)(?::\d+)?\)')
+      .allMatches(stack.toString())
+      .where((m) => !m.group(1)!.startsWith('package:flutter/'))
+      .firstOrNull;
+  return match == null ? null : '${match.group(1)}:${match.group(2)}';
 }
 
 /// Logs [e] with full details and returns a short, friendly message for the UI.
@@ -97,10 +129,7 @@ String userMessageFor(Object e) {
     final api = ApiException.from(e);
     return api == null ? genericErrorMessage : _api(api);
   }
-  if (e is PostgrestException) return _postgrest(e);
   if (e is AuthException) return _auth(e);
-  if (e is StorageException) return _storage(e);
-  if (e is FunctionException) return _function(e);
   return genericErrorMessage;
 }
 
@@ -124,44 +153,11 @@ String _api(ApiException e) {
   return '${e.title}$stop $detail';
 }
 
-String _postgrest(PostgrestException e) {
-  final code = e.code ?? '';
-  final msg = e.message.toLowerCase();
-  // `raise exception '...'` in our SQL functions: messages written for users.
-  if (code == 'P0001') {
-    return e.message == 'Not allowed' ? permissionMessage : e.message;
-  }
-  if (code == '42501' || msg.contains('row-level security') ||
-      msg.contains('permission denied')) {
-    return permissionMessage;
-  }
-  if (code == 'PGRST301' || code == 'PGRST303' || msg.contains('jwt expired')) {
-    return sessionExpiredMessage;
-  }
-  if (code == 'PGRST116') {
-    return "We couldn't find that. It may have been removed.";
-  }
-  switch (code) {
-    case '23505':
-      return 'This already exists. Please use a different name or value.';
-    case '23503':
-      return "This can't be changed because other records use it.";
-    case '23502':
-    case '23514':
-    case '22P02':
-    case '22003':
-    case '22001':
-      return invalidDetailsMessage;
-    case '57014':
-      return 'That took too long. Please try again.';
-  }
-  return genericErrorMessage;
-}
-
 String _auth(AuthException e) {
   final m = e.message.toLowerCase();
   final code = e.code ?? '';
-  if (e.statusCode == '429' || m.contains('rate limit') ||
+  if (e.statusCode == '429' ||
+      m.contains('rate limit') ||
       code.contains('rate_limit')) {
     return tooManyAttemptsMessage;
   }
@@ -186,36 +182,4 @@ String _auth(AuthException e) {
     return sessionExpiredMessage;
   }
   return 'Sign-in failed. Please try again.';
-}
-
-String _storage(StorageException e) {
-  final status = e.statusCode ?? '';
-  final m = e.message.toLowerCase();
-  if (status == '413' || m.contains('too large') ||
-      m.contains('maximum allowed size')) {
-    return 'This photo is too large. Please choose one smaller than 5 MB.';
-  }
-  if (status == '415' || m.contains('mime type')) {
-    return 'This file type is not supported. Please use a JPG or PNG photo.';
-  }
-  if (status == '401' || status == '403' || m.contains('row-level security') ||
-      m.contains('unauthorized')) {
-    return permissionMessage;
-  }
-  if (status == '409' || m.contains('already exists')) {
-    return 'Could not save the photo. Please try again.';
-  }
-  return 'Could not upload the photo. Please try again.';
-}
-
-String _function(FunctionException e) {
-  // Our edge functions answer 4xx with a user-facing {"error": "..."}.
-  // 5xx details are internal and stay in the logs.
-  final d = e.details;
-  if (e.status == 401) return sessionExpiredMessage;
-  if (e.status == 429) return tooManyAttemptsMessage;
-  if (e.status >= 400 && e.status < 500 && d is Map && d['error'] is String) {
-    return d['error'] as String;
-  }
-  return 'Something went wrong on our side. Please try again.';
 }

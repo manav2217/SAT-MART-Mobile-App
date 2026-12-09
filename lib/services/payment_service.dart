@@ -52,8 +52,8 @@ class PaymentService {
       finish(PaymentResult.ok(r.paymentId, r.orderId, r.signature));
     });
     rzp.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
-      logError('Razorpay payment error code=${r.code} message=${r.message}',
-          null, 'PaymentService.pay');
+      // Razorpay's message can carry card or bank text: only the code.
+      logError(PaymentFailed(r.code), null, 'PaymentService.pay');
       finish(PaymentResult.failed(paymentFailureMessage(r.code)));
     });
     rzp.on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse r) {
@@ -75,4 +75,12 @@ class PaymentService {
     });
     return completer.future;
   }
+}
+
+/// A payment Razorpay reports as failed or cancelled, by its code only.
+class PaymentFailed implements Exception {
+  const PaymentFailed(this.code);
+  final int? code;
+  @override
+  String toString() => 'Razorpay payment error code=$code';
 }

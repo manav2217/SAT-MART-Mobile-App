@@ -3,11 +3,12 @@ import 'package:sat_core/sat_core.dart';
 
 /// "Bill summary" card used on Cart and Checkout (Kirana Modern).
 class BillSummary extends StatelessWidget {
-  final double itemTotal;
+  /// In paise, as everywhere in the app.
+  final int itemTotal;
 
   /// null = don't show a delivery row (e.g. store pickup).
-  final double? deliveryFee;
-  final double toPay;
+  final int? deliveryFee;
+  final int toPay;
   final String toPayLabel;
   final bool mint;
   const BillSummary({

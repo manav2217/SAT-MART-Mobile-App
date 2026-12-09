@@ -145,10 +145,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
               ),
-            if (s.deliveryEnabled && s.freeDeliveryAbove != null)
+            if (s.deliveryEnabled && s.freeDeliveryAbovePaise != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _FreeDeliveryCard(amount: s.freeDeliveryAbove!),
+                child: _FreeDeliveryCard(amount: s.freeDeliveryAbovePaise!),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 8, 0),
@@ -208,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// White pill search field (tap opens search).
 class _FreeDeliveryCard extends StatelessWidget {
-  final double amount;
+  final int amount;
   const _FreeDeliveryCard({required this.amount});
 
   @override

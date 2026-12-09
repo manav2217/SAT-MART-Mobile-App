@@ -258,14 +258,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                           [
                                             if ((l.unit ?? '').isNotEmpty)
                                               l.unit!,
-                                            '${formatQty(l.qty)} × ${rupees(l.price)}',
+                                            '${formatQty(l.qty)} × ${rupees(l.pricePaise)}',
                                           ].join(' · '),
                                           style: t.bodySmall),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(rupees(l.lineTotal), style: t.titleSmall),
+                                Text(rupees(l.lineTotalPaise),
+                                    style: t.titleSmall),
                               ],
                             ),
                           ),
@@ -275,9 +276,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 gap,
                 BillSummary(
-                  itemTotal: o.subtotal,
-                  deliveryFee: o.isDelivery ? o.deliveryFee : null,
-                  toPay: o.total,
+                  // A full order always has both; without them (never
+                  // expected) only the total is shown, not made-up parts.
+                  itemTotal: o.subtotalPaise ?? o.totalPaise,
+                  deliveryFee: o.isDelivery ? o.deliveryFeePaise : null,
+                  toPay: o.totalPaise,
                   toPayLabel: o.isPaid ? 'Total paid' : 'Total to pay',
                   mint: true,
                 ),

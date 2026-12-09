@@ -11,7 +11,8 @@ import 'errors.dart';
 /// so problems on customers'
 /// phones can be seen without a cable or a third-party crash service.
 ///
-/// - Names, phone numbers, emails and keys are removed before sending.
+/// - Only a summary is sent (see [reportLine]): no free text from the API or
+///   payment provider. Phone numbers, emails and keys are also removed.
 /// - "No internet" errors are not sent (they are expected and can't be sent anyway).
 /// - The same error is sent once per app session, at most 20 reports per session.
 /// - A failure to send is ignored, never logged again (no loops).

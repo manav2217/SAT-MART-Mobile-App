@@ -3,25 +3,24 @@ import 'package:sat_core/sat_core.dart';
 
 void main() {
   group('rupees', () {
-    test('whole amounts have no paise', () {
-      expect(rupees(279), '₹279');
+    test('takes paise; whole rupees have no decimals', () {
+      expect(rupees(27900), '₹279');
       expect(rupees(0), '₹0');
-      expect(rupees(279.0), '₹279');
     });
 
     test('paise shown with two decimals', () {
-      expect(rupees(27.5), '₹27.50');
-      expect(rupees(0.01), '₹0.01');
+      expect(rupees(2750), '₹27.50');
+      expect(rupees(1), '₹0.01');
     });
 
     test('Indian digit grouping', () {
-      expect(rupees(100000), '₹1,00,000');
-      expect(rupees(1234567.89), '₹12,34,567.89');
+      expect(rupees(10000000), '₹1,00,000');
+      expect(rupees(123456789), '₹12,34,567.89');
     });
 
     test('negative amounts (refunds)', () {
-      expect(rupees(-20), contains('20'));
-      expect(rupees(-20), contains('-'));
+      expect(rupees(-2000), contains('20'));
+      expect(rupees(-2000), contains('-'));
     });
   });
 

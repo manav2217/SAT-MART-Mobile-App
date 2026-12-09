@@ -10,8 +10,8 @@ class Item {
   final String? categoryName;
   final String? brand;
   final String? unit;
-  final double mrp;
-  final double price;
+  final int mrpPaise;
+  final int pricePaise;
   final double stock;
   final double gstRate;
   final String? imageUrl;
@@ -33,8 +33,8 @@ class Item {
     this.categoryName,
     this.brand,
     this.unit,
-    this.mrp = 0,
-    this.price = 0,
+    this.mrpPaise = 0,
+    this.pricePaise = 0,
     this.stock = 0,
     this.gstRate = 0,
     this.imageUrl,
@@ -48,10 +48,11 @@ class Item {
   bool get inStock => stock > 0;
   bool get isSynced => source == 'turnover';
 
-  int get discountPercent =>
-      mrp > price && mrp > 0 ? (((mrp - price) / mrp) * 100).round() : 0;
+  int get discountPercent => mrpPaise > pricePaise && mrpPaise > 0
+      ? (((mrpPaise - pricePaise) / mrpPaise) * 100).round()
+      : 0;
 
-  /// Same shape as a Supabase row (so [Item.fromJson] reads it back).
+  /// For the saved cart (read back by [Item.fromJson]).
   Map<String, dynamic> toJson() => {
         'id': id,
         'external_id': externalId,
@@ -62,8 +63,8 @@ class Item {
         if (categoryName != null) 'categories': {'name': categoryName},
         'brand': brand,
         'unit': unit,
-        'mrp': mrp,
-        'price': price,
+        'mrp_paise': mrpPaise,
+        'price_paise': pricePaise,
         'stock': stock,
         'gst_rate': gstRate,
         'image_url': imageUrl,
@@ -84,8 +85,8 @@ class Item {
         categoryName: (j['categories'] as Map?)?['name'] as String?,
         brand: j['brand'] as String?,
         unit: j['unit'] as String?,
-        mrp: toDouble(j['mrp']),
-        price: toDouble(j['price']),
+        mrpPaise: _paise(j, 'mrp'),
+        pricePaise: _paise(j, 'price'),
         stock: toDouble(j['stock']),
         gstRate: toDouble(j['gst_rate']),
         imageUrl: j['image_url'] as String?,
@@ -95,4 +96,11 @@ class Item {
         source: j['source'] as String? ?? 'manual',
         syncedAt: toDate(j['synced_at']),
       );
+}
+
+/// Carts saved by earlier versions hold rupees under `price` and `mrp`.
+int _paise(Map<String, dynamic> j, String name) {
+  final paise = j['${name}_paise'];
+  if (paise is num) return paise.round();
+  return (toDouble(j[name]) * 100).round();
 }

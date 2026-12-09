@@ -217,7 +217,7 @@ class OrderCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text(rupees(o.total),
+                  Text(rupees(o.totalPaise),
                       style: SatText.price.copyWith(
                         fontSize: 22,
                         color:

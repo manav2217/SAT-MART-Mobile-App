@@ -17,12 +17,12 @@ class CartBar extends StatelessWidget {
     // Live free-delivery progress from the store's settings.
     final settings = context.watch<StoreState>().settings;
     final threshold =
-        settings.deliveryEnabled ? settings.freeDeliveryAbove : null;
+        settings.deliveryEnabled ? settings.freeDeliveryAbovePaise : null;
     final String? deliveryHint = threshold == null
         ? null
-        : cart.subtotal >= threshold
+        : cart.subtotalPaise >= threshold
             ? 'Free delivery unlocked ✓'
-            : 'Add ${rupees(threshold - cart.subtotal)} more for free delivery';
+            : 'Add ${rupees(threshold - cart.subtotalPaise)} more for free delivery';
     void open() => Navigator.push(
         context, MaterialPageRoute(builder: (_) => const CartScreen()));
     return SafeArea(
@@ -50,7 +50,7 @@ class CartBar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${cart.count} item${cart.count == 1 ? '' : 's'} · ${rupees(cart.subtotal)}',
+                          '${cart.count} item${cart.count == 1 ? '' : 's'} · ${rupees(cart.subtotalPaise)}',
                           style: const TextStyle(
                               fontFamily: SatFonts.body,
                               fontSize: 16,

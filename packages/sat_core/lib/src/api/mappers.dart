@@ -1,6 +1,7 @@
 /// Turns what the API sends into the models the screens are written against.
 ///
-/// The API speaks paise (whole numbers); the screens show rupees. Totals shown
+/// Money stays in whole paise, as the API sends it; only display turns it
+/// into rupees (see `rupees`). Totals shown
 /// before an order is placed are a preview: the API works out the real ones.
 library;
 
@@ -12,8 +13,6 @@ import '../models/order.dart';
 import '../models/profile.dart';
 import '../models/store_settings.dart';
 import 'gen/exports.dart' as gen;
-
-double rupeesFromPaise(int paise) => paise / 100;
 
 /// What [Item.stock] holds when the shop has plenty: the API tells the number
 /// left only when few are (`low_stock_qty`). It is also the most of one item
@@ -29,8 +28,8 @@ Item itemFromApi(gen.ItemOut i, {String? categoryName}) => Item(
       brand: i.brand,
       unit: i.unit,
       barcode: i.barcode,
-      mrp: rupeesFromPaise(i.mrpPaise),
-      price: rupeesFromPaise(i.pricePaise),
+      mrpPaise: i.mrpPaise,
+      pricePaise: i.pricePaise,
       stock: !i.inStock
           ? 0
           : (double.tryParse(i.lowStockQty ?? '') ?? plentyInStock),
@@ -68,9 +67,9 @@ StoreSettings settingsFromApi(gen.Storefront s) {
     pickupEnabled: r.pickupEnabled,
     codEnabled: r.codEnabled,
     onlinePaymentEnabled: r.onlinePaymentEnabled,
-    deliveryFee: rupeesFromPaise(r.deliveryFeePaise),
-    freeDeliveryAbove: freeAbove == null ? null : rupeesFromPaise(freeAbove),
-    minOrderAmount: rupeesFromPaise(r.minOrderPaise),
+    deliveryFeePaise: r.deliveryFeePaise,
+    freeDeliveryAbovePaise: freeAbove,
+    minOrderPaise: r.minOrderPaise,
     deliveryPincodes: r.deliveryPincodes,
   );
 }
@@ -132,9 +131,8 @@ Order orderFromSummary(gen.OrderSummary o) => Order(
       fulfillment: o.fulfillment.toJson(),
       paymentMethod: o.paymentMethod.toJson(),
       paymentStatus: o.paymentStatus.toJson(),
-      subtotal: rupeesFromPaise(o.totalPaise),
-      deliveryFee: 0,
-      total: rupeesFromPaise(o.totalPaise),
+      // The list carries only the total; the subtotal and fee stay unknown.
+      totalPaise: o.totalPaise,
       createdAt: o.createdAt,
     );
 
@@ -148,9 +146,9 @@ Order orderFromApi(gen.OrderOut o) {
     fulfillment: o.fulfillment.toJson(),
     paymentMethod: o.paymentMethod.toJson(),
     paymentStatus: o.paymentStatus.toJson(),
-    subtotal: rupeesFromPaise(o.subtotalPaise),
-    deliveryFee: rupeesFromPaise(o.deliveryFeePaise),
-    total: rupeesFromPaise(o.totalPaise),
+    subtotalPaise: o.subtotalPaise,
+    deliveryFeePaise: o.deliveryFeePaise,
+    totalPaise: o.totalPaise,
     address: address == null
         ? null
         : Address.fromJson(Map<String, dynamic>.from(address)),
@@ -164,10 +162,10 @@ Order orderFromApi(gen.OrderOut o) {
           itemId: l.itemId,
           name: l.name,
           unit: l.unit,
-          price: rupeesFromPaise(l.pricePaise),
-          mrp: rupeesFromPaise(l.mrpPaise),
+          pricePaise: l.pricePaise,
+          mrpPaise: l.mrpPaise,
           qty: double.tryParse(l.qty) ?? 0,
-          lineTotal: rupeesFromPaise(l.lineTotalPaise),
+          lineTotalPaise: l.lineTotalPaise,
         ),
     ],
   );

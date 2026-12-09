@@ -5,8 +5,10 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:sat_core/sat_core.dart';
 
 void main() {
-  const atta = Item(id: 'a', name: 'Atta', price: 279, mrp: 305, stock: 2);
-  const salt = Item(id: 's', name: 'Salt', price: 27, mrp: 27, stock: 100);
+  const atta =
+      Item(id: 'a', name: 'Atta', pricePaise: 27900, mrpPaise: 30500, stock: 2);
+  const salt =
+      Item(id: 's', name: 'Salt', pricePaise: 2700, mrpPaise: 2700, stock: 100);
 
   group('Cart', () {
     test('respects stock and totals', () {
@@ -15,8 +17,8 @@ void main() {
       expect(cart.add(atta), isTrue);
       expect(cart.add(atta), isFalse, reason: 'only 2 in stock');
       expect(cart.count, 2);
-      expect(cart.subtotal, 558);
-      expect(cart.savings, 52);
+      expect(cart.subtotalPaise, 55800);
+      expect(cart.savingsPaise, 5200);
       cart.remove(atta);
       expect(cart.toOrderPayload(), [
         {'item_id': 'a', 'qty': 1}
@@ -27,22 +29,24 @@ void main() {
       final cart = Cart();
       expect(cart.isEmpty, isTrue);
       expect(cart.count, 0);
-      expect(cart.subtotal, 0);
-      expect(cart.savings, 0);
+      expect(cart.subtotalPaise, 0);
+      expect(cart.savingsPaise, 0);
       expect(cart.toOrderPayload(), isEmpty);
       expect(cart.qtyOf('a'), 0);
     });
 
     test('out-of-stock item cannot be added', () {
       final cart = Cart();
-      expect(cart.add(const Item(id: 'x', name: 'x', price: 10, stock: 0)),
+      expect(
+          cart.add(const Item(id: 'x', name: 'x', pricePaise: 1000, stock: 0)),
           isFalse);
       expect(cart.isEmpty, isTrue);
     });
 
     test('fractional stock: 1.5 kg allows only 1 unit', () {
       final cart = Cart();
-      const loose = Item(id: 'l', name: 'Loose dal', price: 120, stock: 1.5);
+      const loose =
+          Item(id: 'l', name: 'Loose dal', pricePaise: 12000, stock: 1.5);
       expect(cart.add(loose), isTrue);
       expect(cart.add(loose), isFalse);
     });
@@ -66,9 +70,10 @@ void main() {
     test('no savings when price equals or is above MRP', () {
       final cart = Cart()
         ..add(salt)
-        ..add(const Item(id: 'p', name: 'p', price: 50, mrp: 40, stock: 5));
-      expect(cart.savings, 0);
-      expect(cart.subtotal, 77);
+        ..add(const Item(
+            id: 'p', name: 'p', pricePaise: 5000, mrpPaise: 4000, stock: 5));
+      expect(cart.savingsPaise, 0);
+      expect(cart.subtotalPaise, 7700);
     });
 
     test('multiple items', () {
@@ -79,17 +84,18 @@ void main() {
       expect(cart.count, 3);
       expect(cart.lines, hasLength(2));
       expect(cart.qtyOf('s'), 2);
-      expect(cart.subtotal, 279 + 54);
+      expect(cart.subtotalPaise, 27900 + 5400);
     });
 
-    test('paise totals', () {
+    test('paise totals are exact', () {
       final cart = Cart();
-      const biscuit = Item(id: 'b', name: 'b', price: 9.5, mrp: 10, stock: 10);
+      const biscuit =
+          Item(id: 'b', name: 'b', pricePaise: 950, mrpPaise: 1000, stock: 10);
       for (var i = 0; i < 3; i++) {
         cart.add(biscuit);
       }
-      expect(cart.subtotal, closeTo(28.5, 1e-9));
-      expect(cart.savings, closeTo(1.5, 1e-9));
+      expect(cart.subtotalPaise, 2850);
+      expect(cart.savingsPaise, 150);
     });
 
     test('clear empties and notifies', () {

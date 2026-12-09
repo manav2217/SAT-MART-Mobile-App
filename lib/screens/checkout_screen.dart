@@ -84,6 +84,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         items: cart.toOrderPayload(),
         fulfillment: _fulfillment,
         paymentMethod: _payment,
+        expectedTotalPaise: _totalPaise(cart, settings),
         addressId: _fulfillment == 'delivery' ? _addressId : null,
         notes: _notes.text,
       );
@@ -132,10 +133,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       // and what the customer sends next will differ. Only an unanswered
       // request keeps its key.
       if (!isNetworkError(e)) _orderKey = null;
+      if (_pricesChanged(e)) {
+        // Show the new prices and total; the customer places the order again.
+        logError(e, st, 'placeOrder');
+        try {
+          await cart.refresh(CatalogApi.itemsByIds);
+          _toast('Prices have changed. Please check the new total '
+              'and place your order again.');
+        } catch (_) {
+          _toast('Prices have changed. Please go back to your cart '
+              'and check it before ordering.');
+        }
+        return;
+      }
       _toast(friendlyError(e, stack: st, where: 'placeOrder'));
     } finally {
       if (mounted) setState(() => _placing = false);
     }
+  }
+
+  /// What the customer is shown, in paise: the total the order must match.
+  int _totalPaise(Cart cart, StoreSettings s) =>
+      cart.subtotalPaise +
+      (_fulfillment == 'delivery' ? s.deliveryFeeFor(cart.subtotalPaise) : 0);
+
+  static bool _pricesChanged(Object e) {
+    final api = e is DioException ? ApiException.from(e) : null;
+    return api?.code == 'order.price_changed';
   }
 
   Future<void> _pickAddress() async {
@@ -182,8 +206,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final s = context.watch<StoreState>().settings;
     final t = Theme.of(context).textTheme;
     final delivery = _fulfillment == 'delivery';
-    final fee = delivery ? s.deliveryFeeFor(cart.subtotal) : 0.0;
-    final total = cart.subtotal + fee;
+    final fee = delivery ? s.deliveryFeeFor(cart.subtotalPaise) : 0;
+    final total = _totalPaise(cart, s);
     final address = _addresses.where((a) => a.id == _addressId).firstOrNull;
 
     return Scaffold(
@@ -279,7 +303,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           const SizedBox(height: 20),
           BillSummary(
-            itemTotal: cart.subtotal,
+            itemTotal: cart.subtotalPaise,
             deliveryFee: delivery ? fee : null,
             toPay: total,
             mint: true,

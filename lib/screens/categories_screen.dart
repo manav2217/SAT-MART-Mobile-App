@@ -141,7 +141,8 @@ class _PromiseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final free = settings.deliveryEnabled ? settings.freeDeliveryAbove : null;
+    final free =
+        settings.deliveryEnabled ? settings.freeDeliveryAbovePaise : null;
     final badge = free != null
         ? 'FREE DELIVERY ABOVE ${rupees(free)}'
         : settings.deliveryEnabled

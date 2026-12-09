@@ -3,7 +3,7 @@ import 'package:sat_core/sat_core.dart';
 
 void main() {
   group('Item', () {
-    test('parses a full row, including the joined category', () {
+    test('reads a cart saved by an older version (rupees)', () {
       final i = Item.fromJson({
         'id': 'i1',
         'external_id': '1001',
@@ -26,7 +26,7 @@ void main() {
         'synced_at': '2026-11-28T05:00:00Z',
       });
       expect(i.categoryName, 'Kirana');
-      expect(i.mrp, 28);
+      expect((i.mrpPaise, i.pricePaise), (2800, 2700));
       expect(i.stock, 110);
       expect(i.isSynced, isTrue);
       expect(i.syncedAt, DateTime.utc(2026, 11, 28, 5));
@@ -37,8 +37,8 @@ void main() {
           id: 'i1',
           name: 'Tata Salt',
           categoryName: 'Kirana',
-          price: 27,
-          mrp: 28,
+          pricePaise: 2700,
+          mrpPaise: 2800,
           stock: 2.5,
           imageUrl: 'u',
           isFeatured: true,
@@ -47,6 +47,7 @@ void main() {
       final back = Item.fromJson(i.toJson());
       expect(back.toJson(), i.toJson());
       expect(back.categoryName, 'Kirana');
+      expect(back.pricePaise, 2700);
       expect(back.syncedAt, DateTime.utc(2026, 11, 28, 5));
     });
 
@@ -57,7 +58,7 @@ void main() {
 
     test('missing optional fields fall back to safe defaults', () {
       final i = Item.fromJson({'id': 'i1', 'name': 'Loose sugar'});
-      expect(i.price, 0);
+      expect(i.pricePaise, 0);
       expect(i.stock, 0);
       expect(i.isActive, isTrue);
       expect(i.isFeatured, isFalse);
@@ -68,22 +69,28 @@ void main() {
 
     test('discount percent', () {
       expect(
-          const Item(id: 'a', name: 'a', mrp: 100, price: 90).discountPercent,
+          const Item(id: 'a', name: 'a', mrpPaise: 10000, pricePaise: 9000)
+              .discountPercent,
           10);
       expect(
-          const Item(id: 'a', name: 'a', mrp: 305, price: 279).discountPercent,
+          const Item(id: 'a', name: 'a', mrpPaise: 30500, pricePaise: 27900)
+              .discountPercent,
           9);
     });
 
     test('no discount when price >= MRP or MRP missing', () {
       expect(
-          const Item(id: 'a', name: 'a', mrp: 100, price: 100).discountPercent,
+          const Item(id: 'a', name: 'a', mrpPaise: 10000, pricePaise: 10000)
+              .discountPercent,
           0);
       expect(
-          const Item(id: 'a', name: 'a', mrp: 90, price: 100).discountPercent,
+          const Item(id: 'a', name: 'a', mrpPaise: 9000, pricePaise: 10000)
+              .discountPercent,
           0);
       expect(
-          const Item(id: 'a', name: 'a', mrp: 0, price: 10).discountPercent, 0);
+          const Item(id: 'a', name: 'a', mrpPaise: 000, pricePaise: 1000)
+              .discountPercent,
+          0);
     });
 
     test('fractional and negative stock', () {
@@ -94,116 +101,55 @@ void main() {
 
   group('StoreSettings', () {
     test('free delivery at exactly the threshold', () {
-      const s = StoreSettings(deliveryFee: 20, freeDeliveryAbove: 499);
-      expect(s.deliveryFeeFor(498.99), 20);
-      expect(s.deliveryFeeFor(499), 0);
-      expect(s.deliveryFeeFor(10000), 0);
+      const s =
+          StoreSettings(deliveryFeePaise: 2000, freeDeliveryAbovePaise: 49900);
+      expect(s.deliveryFeeFor(49899), 2000);
+      expect(s.deliveryFeeFor(49900), 0);
+      expect(s.deliveryFeeFor(1000000), 0);
     });
 
     test('no threshold means fee always applies', () {
-      const s = StoreSettings(deliveryFee: 30);
-      expect(s.deliveryFeeFor(100000), 30);
+      const s = StoreSettings(deliveryFeePaise: 3000);
+      expect(s.deliveryFeeFor(10000000), 3000);
     });
 
     test('zero threshold means always free', () {
-      const s = StoreSettings(deliveryFee: 30, freeDeliveryAbove: 0);
+      const s =
+          StoreSettings(deliveryFeePaise: 3000, freeDeliveryAbovePaise: 0);
       expect(s.deliveryFeeFor(0), 0);
-    });
-
-    test('empty row uses defaults', () {
-      final s = StoreSettings.fromJson({});
-      expect(s.storeName, 'SAT MART');
-      expect(s.isOpen, isTrue);
-      expect(s.freeDeliveryAbove, isNull);
-      expect(s.deliveryPincodes, isEmpty);
-    });
-
-    test('pincodes stored as numbers become strings', () {
-      final s = StoreSettings.fromJson({
-        'delivery_pincodes': [380015, '380009']
-      });
-      expect(s.deliveryPincodes, ['380015', '380009']);
-    });
-
-    test('toJson round trip', () {
-      const s = StoreSettings(
-          storeName: 'X',
-          phone: '9999999999',
-          deliveryFee: 25,
-          freeDeliveryAbove: 500,
-          minOrderAmount: 100,
-          deliveryPincodes: ['380015'],
-          codEnabled: false);
-      final back = StoreSettings.fromJson(s.toJson());
-      expect(back.toJson(), s.toJson());
     });
   });
 
   group('Order', () {
-    Map<String, dynamic> row([Map<String, dynamic> extra = const {}]) => {
-          'id': 'o1',
-          'order_no': 1001,
-          'user_id': 'u1',
-          'status': 'out_for_delivery',
-          'fulfillment': 'delivery',
-          'payment_method': 'cod',
-          'payment_status': 'pending',
-          'subtotal': 450,
-          'delivery_fee': 20,
-          'total': '470.00',
-          'created_at': '2026-11-24T10:00:00Z',
-          'order_items': [
-            {'name': 'Tata Salt', 'price': 27, 'qty': 2, 'line_total': 54},
-          ],
-          ...extra,
-        };
-
-    test('parses a Supabase row', () {
-      final o = Order.fromJson(row());
-      expect(o.status, OrderStatus.outForDelivery);
-      expect(o.total, 470);
-      expect(o.lines.single.lineTotal, 54);
-      expect(o.displayNo, '#1001');
-      expect(o.isPaid, isFalse);
-      expect(o.address, isNull);
-    });
-
-    test('parses the address snapshot', () {
-      final o = Order.fromJson(row({
-        'address': {
-          'recipient_name': 'Asha',
-          'phone': '9999999999',
-          'line1': '12 Park St',
-          'city': 'Ahmedabad',
-          'pincode': '380015'
-        }
-      }));
-      expect(o.address!.recipientName, 'Asha');
-    });
+    Order order({
+      String fulfillment = 'delivery',
+      String method = 'cod',
+      String payment = 'pending',
+    }) =>
+        Order(
+          id: 'o1',
+          orderNo: 1001,
+          userId: 'u1',
+          status: OrderStatus.placed,
+          fulfillment: fulfillment,
+          paymentMethod: method,
+          paymentStatus: payment,
+          totalPaise: 47000,
+          createdAt: DateTime.utc(2026, 11, 24),
+        );
 
     test('unknown status falls back to placed', () {
-      expect(Order.fromJson(row({'status': 'teleported'})).status,
-          OrderStatus.placed);
+      expect(OrderStatus.parse('teleported'), OrderStatus.placed);
       expect(OrderStatus.parse(null), OrderStatus.placed);
     });
 
-    test('missing order_items and created_at', () {
-      final o = Order.fromJson(row({'order_items': null, 'created_at': null}));
-      expect(o.lines, isEmpty);
-      expect(o.createdAt, isNotNull);
-    });
-
-    test('order_no as double', () {
-      expect(Order.fromJson(row({'order_no': 1002.0})).orderNo, 1002);
-    });
-
     test('payment labels', () {
-      expect(Order.fromJson(row()).paymentLabel, 'Cash/UPI on delivery');
-      expect(Order.fromJson(row({'fulfillment': 'pickup'})).paymentLabel,
-          'Pay at store');
-      expect(Order.fromJson(row({'payment_method': 'online'})).paymentLabel,
-          'Online payment');
-      expect(Order.fromJson(row({'payment_status': 'paid'})).isPaid, isTrue);
+      expect(order().displayNo, '#1001');
+      expect(order().paymentLabel, 'Cash/UPI on delivery');
+      expect(order(fulfillment: 'pickup').paymentLabel, 'Pay at store');
+      expect(order(method: 'online').paymentLabel, 'Online payment');
+      expect(order().isPaid, isFalse);
+      expect(order(payment: 'paid').isPaid, isTrue);
     });
 
     test('every status value parses back to itself', () {
