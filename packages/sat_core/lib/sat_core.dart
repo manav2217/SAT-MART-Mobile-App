@@ -19,3 +19,4 @@ export 'src/models/address.dart';
 export 'src/models/order.dart';
 export 'src/models/store_settings.dart';
 export 'src/models/profile.dart';
+export 'src/session_storage.dart' show SecureSessionStorage, sessionKeyFor;

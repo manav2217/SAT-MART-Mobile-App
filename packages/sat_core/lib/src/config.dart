@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api/api_client.dart';
+import 'session_storage.dart';
 
 /// Values come from `--dart-define-from-file=config/env.json`.
 /// See config/env.example.json.
@@ -42,8 +44,20 @@ class AppConfig {
       );
     }
     // Accepts the new `sb_publishable_...` key (or a legacy anon key).
+    final key = sessionKeyFor(supabaseUrl);
     await Supabase.initialize(
-        url: supabaseUrl, publishableKey: supabaseAnonKey);
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+      authOptions: FlutterAuthClientOptions(
+        // The browser has no Keychain; there the default storage stays.
+        localStorage: kIsWeb
+            ? null
+            : SecureSessionStorage(
+                key: key,
+                previous: SharedPreferencesLocalStorage(persistSessionKey: key),
+              ),
+      ),
+    );
     installApi(buildDio(baseUrl: apiUrl, token: currentAccessToken));
   }
 }
