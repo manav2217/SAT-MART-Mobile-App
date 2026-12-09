@@ -108,6 +108,72 @@ flutter build appbundle --release --obfuscate \
 folder somewhere safe and out of git: without it, crash stack traces from
 that version cannot be read (`flutter symbolize`).
 
+## Publishing to the stores
+
+### Before the first upload (cannot change later)
+
+| | Android | iOS |
+|---|---|---|
+| Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.customerApp` (Xcode > Runner > Signing & Capabilities) |
+| Name under the icon | `SAT MART` (`AndroidManifest.xml`) | `Customer App` (`ios/Runner/Info.plist`, `CFBundleDisplayName`) |
+
+The two ids differ and the iOS name is still the template's. Decide both
+before the first upload: an id cannot be changed once the app is in a store.
+Firebase's iOS app must be registered with the same bundle id.
+
+### Each release
+
+1. Raise `version:` in `pubspec.yaml`: `1.0.1+2` is version 1.0.1, build 2.
+   The build number must go up for every upload to either store. Set
+   `APP_VERSION` in `config/env.json` to match, so error reports name the version.
+2. Tag the commit: `git tag v1.0.1 && git push origin v1.0.1`. The symbols
+   folder below is named after the tag.
+3. Build with the production `config/env.json` and the Firebase files in place
+   (`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`).
+
+**Android (Google Play)**
+
+```bash
+flutter build appbundle --release --obfuscate \
+  --split-debug-info=symbols/$(git describe --tags --always) \
+  --dart-define-from-file=config/env.json
+```
+
+- Upload `build/app/outputs/bundle/release/app-release.aab` in Play Console >
+  Testing > Internal testing first, try it on a phone, then promote it to Production.
+- First time only: turn on **Play App Signing** (Play keeps the app signing
+  key; your keystore is only the upload key), and fill in the store listing,
+  content rating, the data safety form (phone number, name, addresses and
+  order history are collected; payments go through Razorpay) and a privacy
+  policy address.
+
+**iOS (App Store)**
+
+```bash
+flutter build ipa --release --obfuscate \
+  --split-debug-info=symbols/$(git describe --tags --always) \
+  --dart-define-from-file=config/env.json
+```
+
+- Needs a Mac with Xcode and the Apple Developer team selected in Xcode >
+  Runner > Signing & Capabilities, with Push Notifications enabled there.
+- First time only: in Firebase, upload the APNs key (Apple Developer > Keys),
+  or pushes never reach iPhones.
+- Upload `build/ios/ipa/*.ipa` with Xcode's Organizer or the Transporter app,
+  try it through TestFlight, then submit for review in App Store Connect
+  (privacy details as for Play's data safety form).
+
+4. Keep that version's `symbols/` folder (outside git) next to the tag name.
+   Crash stack traces from the store are unreadable without it:
+
+   ```bash
+   flutter symbolize -i crash.txt -d symbols/v1.0.1/app.android-arm64.symbols
+   ```
+
+CI builds both release apps on every push with a throwaway key and the
+example settings, so signing or shrinking problems show up there first; those
+builds are not for the stores.
+
 ## When the API changes
 
 The client in `packages/sat_core/lib/src/api/gen` is generated. Do not edit it.
