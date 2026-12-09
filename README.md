@@ -114,12 +114,13 @@ that version cannot be read (`flutter symbolize`).
 
 | | Android | iOS |
 |---|---|---|
-| Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.customerApp` (Xcode > Runner > Signing & Capabilities) |
+| Store id | `com.satmart.app` (`android/app/build.gradle.kts`) | `com.satmart.app` (Xcode > Runner > Signing & Capabilities) |
 | Name under the icon | `SAT MART` (`AndroidManifest.xml`) | `Customer App` (`ios/Runner/Info.plist`, `CFBundleDisplayName`) |
 
-The two ids differ and the iOS name is still the template's. Decide both
-before the first upload: an id cannot be changed once the app is in a store.
-Firebase's iOS app must be registered with the same bundle id.
+Both stores use the same id. The iOS name is still the template's: decide it
+before the first upload. An id cannot be changed once the app is in a store.
+Firebase's iOS app must be registered with this bundle id
+(`com.satmart.app`), and `GoogleService-Info.plist` downloaded for it.
 
 ### Each release
 
