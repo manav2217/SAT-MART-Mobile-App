@@ -15,23 +15,32 @@ class OrderSummary {
     required this.paymentStatus,
     required this.totalPaise,
     required this.createdAt,
+    required this.scheduledFor,
     this.additionalProperties = const {},
   });
 
-  factory OrderSummary.fromJson(Map<String, Object?> json) => OrderSummary(
-    id: json["id"] as String,
-    orderNo: _readJsonInteger(json["order_no"]),
-    status: OrderStatus.fromJson(json["status"]),
-    fulfillment: Fulfillment.fromJson(json["fulfillment"]),
-    paymentMethod: PaymentMethod.fromJson(json["payment_method"]),
-    paymentStatus: PaymentStatus.fromJson(json["payment_status"]),
-    totalPaise: _readJsonInteger(json["total_paise"]),
-    createdAt: DateTime.parse(json["created_at"] as String).toUtc(),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory OrderSummary.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("scheduled_for")) {
+      throw ArgumentError("Missing required property: scheduled_for");
+    }
+    return OrderSummary(
+      id: json["id"] as String,
+      orderNo: _readJsonInteger(json["order_no"]),
+      status: OrderStatus.fromJson(json["status"]),
+      fulfillment: Fulfillment.fromJson(json["fulfillment"]),
+      paymentMethod: PaymentMethod.fromJson(json["payment_method"]),
+      paymentStatus: PaymentStatus.fromJson(json["payment_status"]),
+      totalPaise: _readJsonInteger(json["total_paise"]),
+      createdAt: DateTime.parse(json["created_at"] as String).toUtc(),
+      scheduledFor: json["scheduled_for"] == null
+          ? null
+          : DateTime.parse(json["scheduled_for"] as String).toUtc(),
+      additionalProperties: {
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 
   final String id;
 
@@ -49,6 +58,8 @@ class OrderSummary {
 
   final DateTime createdAt;
 
+  final DateTime? scheduledFor;
+
   static const _knownKeys = <String>{
     "id",
     "order_no",
@@ -58,6 +69,7 @@ class OrderSummary {
     "payment_status",
     "total_paise",
     "created_at",
+    "scheduled_for",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -73,6 +85,7 @@ class OrderSummary {
     "payment_status": this.paymentStatus.toJson(),
     "total_paise": this.totalPaise,
     "created_at": this.createdAt.toUtc().toIso8601String(),
+    "scheduled_for": this.scheduledFor?.toUtc().toIso8601String(),
   };
 }
 

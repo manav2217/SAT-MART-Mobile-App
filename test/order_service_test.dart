@@ -24,6 +24,7 @@ Map<String, Object?> orderJson({
       'customer_phone': null,
       'notes': null,
       'payment_expires_at': null,
+      'scheduled_for': null,
       'created_at': '2026-12-09T06:30:00Z',
       'items': <Object>[],
     };
@@ -261,6 +262,7 @@ void main() {
                 'payment_status': 'paid',
                 'total_paise': 12550,
                 'created_at': '2026-12-09T06:30:00Z',
+                'scheduled_for': null,
               }
             ],
             'next_cursor': null,

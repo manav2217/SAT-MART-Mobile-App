@@ -317,6 +317,7 @@ void main() {
           'customer_phone': '+919876543210',
           'notes': null,
           'payment_expires_at': null,
+          'scheduled_for': null,
           'created_at': '2026-12-09T06:30:00Z',
           'items': [
             {
@@ -357,6 +358,7 @@ void main() {
         'payment_status': 'pending',
         'total_paise': 7400,
         'created_at': '2026-12-09T06:30:00Z',
+        'scheduled_for': null,
       }));
       expect(o.totalPaise, 7400);
       expect(o.subtotalPaise, isNull);
@@ -375,6 +377,8 @@ void main() {
           'phone': '02692 123456',
           'address': null,
           'is_open': false,
+          'opens_at': '10:00:00',
+          'closes_at': '22:00:00',
           'delivery_enabled': true,
           'pickup_enabled': false,
           'cod_enabled': true,
@@ -385,6 +389,8 @@ void main() {
           'delivery_pincodes': ['388001'],
           'payment_window_minutes': 15,
         },
+        'open_now': false,
+        'next_opening_at': null,
       }));
 
       expect(s.storeName, 'Test Mart');
@@ -394,6 +400,20 @@ void main() {
       expect(s.deliveryFeeFor(50000), 0);
       expect(s.minOrderPaise, 10000);
       expect(s.deliveryPincodes, ['388001']);
+      expect(s.opensLater(), isNull);
+    });
+
+    test('a shop outside its hours says when it opens', () {
+      final now = DateTime.utc(2026, 12, 21, 17);
+      final opening = DateTime.utc(2026, 12, 22, 4, 30);
+      final s = StoreSettings(nextOpeningAt: opening);
+
+      expect(s.opensLater(now: now), opening);
+      expect(s.opensLater(now: opening), isNull, reason: 'it has opened since');
+      expect(
+          StoreSettings(isOpen: false, nextOpeningAt: opening)
+              .opensLater(now: now),
+          isNull);
     });
 
     test('clearing an optional address line is sent, not skipped', () {

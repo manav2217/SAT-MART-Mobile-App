@@ -71,6 +71,7 @@ StoreSettings settingsFromApi(gen.Storefront s) {
     freeDeliveryAbovePaise: freeAbove,
     minOrderPaise: r.minOrderPaise,
     deliveryPincodes: r.deliveryPincodes,
+    nextOpeningAt: s.nextOpeningAt,
   );
 }
 

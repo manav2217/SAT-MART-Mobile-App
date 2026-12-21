@@ -97,6 +97,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 text:
                     'The store is closed right now. You can browse, but ordering is paused.',
               ),
+            if (s.opensLater() case final opens?)
+              _Notice(
+                icon: Icons.schedule,
+                text: 'The shop is closed now and opens at '
+                    '${formatOpening(opens)}. You can still order: we start '
+                    'on your order when we open.',
+              ),
             if (store.error != null && !store.offline)
               Padding(
                   padding: const EdgeInsets.all(16), child: Text(store.error!)),

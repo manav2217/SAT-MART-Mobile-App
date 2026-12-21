@@ -16,6 +16,7 @@ class OrderOut {
     required this.paymentStatus,
     required this.totalPaise,
     required this.createdAt,
+    required this.scheduledFor,
     required this.subtotalPaise,
     required this.deliveryFeePaise,
     required this.address,
@@ -28,6 +29,9 @@ class OrderOut {
   });
 
   factory OrderOut.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("scheduled_for")) {
+      throw ArgumentError("Missing required property: scheduled_for");
+    }
     if (!json.containsKey("address")) {
       throw ArgumentError("Missing required property: address");
     }
@@ -52,6 +56,9 @@ class OrderOut {
       paymentStatus: PaymentStatus.fromJson(json["payment_status"]),
       totalPaise: _readJsonInteger(json["total_paise"]),
       createdAt: DateTime.parse(json["created_at"] as String).toUtc(),
+      scheduledFor: json["scheduled_for"] == null
+          ? null
+          : DateTime.parse(json["scheduled_for"] as String).toUtc(),
       subtotalPaise: _readJsonInteger(json["subtotal_paise"]),
       deliveryFeePaise: _readJsonInteger(json["delivery_fee_paise"]),
       address: json["address"] == null
@@ -91,6 +98,8 @@ class OrderOut {
 
   final DateTime createdAt;
 
+  final DateTime? scheduledFor;
+
   final int subtotalPaise;
 
   final int deliveryFeePaise;
@@ -116,6 +125,7 @@ class OrderOut {
     "payment_status",
     "total_paise",
     "created_at",
+    "scheduled_for",
     "subtotal_paise",
     "delivery_fee_paise",
     "address",
@@ -139,6 +149,7 @@ class OrderOut {
     "payment_status": this.paymentStatus.toJson(),
     "total_paise": this.totalPaise,
     "created_at": this.createdAt.toUtc().toIso8601String(),
+    "scheduled_for": this.scheduledFor?.toUtc().toIso8601String(),
     "subtotal_paise": this.subtotalPaise,
     "delivery_fee_paise": this.deliveryFeePaise,
     "address": this.address?.map((key, item) => MapEntry(key, item)),

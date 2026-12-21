@@ -14,6 +14,10 @@ class StoreSettings {
   /// Empty = deliver anywhere.
   final List<String> deliveryPincodes;
 
+  /// Set while the shop is switched on but outside its opening hours: orders
+  /// are still taken and wait until this time. Null while it is open.
+  final DateTime? nextOpeningAt;
+
   const StoreSettings({
     this.storeName = 'SAT MART',
     this.phone,
@@ -27,7 +31,16 @@ class StoreSettings {
     this.freeDeliveryAbovePaise,
     this.minOrderPaise = 0,
     this.deliveryPincodes = const [],
+    this.nextOpeningAt,
   });
+
+  /// When a shop outside its hours opens, if that is still ahead. The value
+  /// comes from when the shop was last loaded, so it can have passed since.
+  DateTime? opensLater({DateTime? now}) {
+    final at = nextOpeningAt;
+    if (!isOpen || at == null) return null;
+    return at.isAfter(now ?? DateTime.now()) ? at : null;
+  }
 
   int deliveryFeeFor(int subtotalPaise) {
     final freeAbove = freeDeliveryAbovePaise;

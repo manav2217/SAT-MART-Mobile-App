@@ -7,23 +7,43 @@ class Storefront {
   const Storefront({
     required this.name,
     required this.rules,
+    required this.openNow,
+    required this.nextOpeningAt,
     this.additionalProperties = const {},
   });
 
-  factory Storefront.fromJson(Map<String, Object?> json) => Storefront(
-    name: json["name"] as String,
-    rules: ShopRulesOut.fromJson(json["rules"] as Map<String, Object?>),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory Storefront.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("next_opening_at")) {
+      throw ArgumentError("Missing required property: next_opening_at");
+    }
+    return Storefront(
+      name: json["name"] as String,
+      rules: ShopRulesOut.fromJson(json["rules"] as Map<String, Object?>),
+      openNow: json["open_now"] as bool,
+      nextOpeningAt: json["next_opening_at"] == null
+          ? null
+          : DateTime.parse(json["next_opening_at"] as String).toUtc(),
+      additionalProperties: {
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 
   final String name;
 
   final ShopRulesOut rules;
 
-  static const _knownKeys = <String>{"name", "rules"};
+  final bool openNow;
+
+  final DateTime? nextOpeningAt;
+
+  static const _knownKeys = <String>{
+    "name",
+    "rules",
+    "open_now",
+    "next_opening_at",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -32,5 +52,7 @@ class Storefront {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "name": this.name,
     "rules": this.rules.toJson(),
+    "open_now": this.openNow,
+    "next_opening_at": this.nextOpeningAt?.toUtc().toIso8601String(),
   };
 }

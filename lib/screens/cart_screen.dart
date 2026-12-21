@@ -33,6 +33,7 @@ class CartScreen extends StatelessWidget {
     }
 
     final belowMin = cart.subtotalPaise < s.minOrderPaise;
+    final opens = s.opensLater();
     final threshold = s.deliveryEnabled ? s.freeDeliveryAbovePaise : null;
     final fee = s.deliveryEnabled ? s.deliveryFeeFor(cart.subtotalPaise) : null;
 
@@ -98,7 +99,10 @@ class CartScreen extends StatelessWidget {
             : belowMin
                 ? _Warning('Minimum order is ${rupees(s.minOrderPaise)}. '
                     'Add ${rupees(s.minOrderPaise - cart.subtotalPaise)} more.')
-                : null,
+                : opens != null
+                    ? _Warning('The shop opens at ${formatOpening(opens)}. '
+                        'Your order will be handled then.')
+                    : null,
         child: SizedBox(
           width: double.infinity,
           child: FilledButton(

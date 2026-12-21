@@ -5,6 +5,8 @@ class ShopRulesOut {
     required this.phone,
     required this.address,
     required this.isOpen,
+    required this.opensAt,
+    required this.closesAt,
     required this.deliveryEnabled,
     required this.pickupEnabled,
     required this.codEnabled,
@@ -33,6 +35,8 @@ class ShopRulesOut {
       phone: json["phone"] as String?,
       address: json["address"] as String?,
       isOpen: json["is_open"] as bool,
+      opensAt: json["opens_at"] as String,
+      closesAt: json["closes_at"] as String,
       deliveryEnabled: json["delivery_enabled"] as bool,
       pickupEnabled: json["pickup_enabled"] as bool,
       codEnabled: json["cod_enabled"] as bool,
@@ -59,6 +63,10 @@ class ShopRulesOut {
 
   final bool isOpen;
 
+  final String opensAt;
+
+  final String closesAt;
+
   final bool deliveryEnabled;
 
   final bool pickupEnabled;
@@ -81,6 +89,8 @@ class ShopRulesOut {
     "phone",
     "address",
     "is_open",
+    "opens_at",
+    "closes_at",
     "delivery_enabled",
     "pickup_enabled",
     "cod_enabled",
@@ -100,6 +110,8 @@ class ShopRulesOut {
     "phone": this.phone,
     "address": this.address,
     "is_open": this.isOpen,
+    "opens_at": this.opensAt,
+    "closes_at": this.closesAt,
     "delivery_enabled": this.deliveryEnabled,
     "pickup_enabled": this.pickupEnabled,
     "cod_enabled": this.codEnabled,
