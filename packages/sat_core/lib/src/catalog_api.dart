@@ -3,7 +3,6 @@ import 'package:dio/dio.dart' show DioException;
 import 'api/api_client.dart';
 import 'api/gen/exports.dart' as gen;
 import 'api/mappers.dart';
-import 'config.dart';
 import 'models/banner.dart';
 import 'models/category.dart';
 import 'models/item.dart';
@@ -34,10 +33,8 @@ class ItemPage {
   final String? next;
 }
 
-/// What the store sells, read from the API. Only items on sale are returned.
+/// What the shop sells, read from the API. Only items on sale are returned.
 class CatalogApi {
-  static String get _store => AppConfig.storeId;
-
   // Item answers carry the category's id; the detail screen shows its name.
   static Map<String, String> _categoryNames = const {};
 
@@ -45,7 +42,7 @@ class CatalogApi {
       itemFromApi(i, categoryName: _categoryNames[i.categoryId]);
 
   static Future<List<ProductCategory>> categories() async {
-    final rows = await api.catalogue.listCategories(storeId: _store);
+    final rows = await api.catalogue.listCategories();
     _categoryNames = {for (final c in rows) c.id: c.name};
     return rows.map(categoryFromApi).toList();
   }
@@ -60,7 +57,6 @@ class CatalogApi {
   }) async {
     final s = search?.trim() ?? '';
     final page = await api.catalogue.listItems(
-      storeId: _store,
       categoryId: categoryId,
       q: s.isEmpty ? null : s,
       featured: featuredOnly ? true : null,
@@ -96,7 +92,7 @@ class CatalogApi {
     for (var i = 0; i < ids.length; i += perCall) {
       final end = i + perCall > ids.length ? ids.length : i + perCall;
       final page = await api.catalogue
-          .listItems(storeId: _store, ids: ids.sublist(i, end), limit: perCall);
+          .listItems(ids: ids.sublist(i, end), limit: perCall);
       found.addAll(page.items.map(_item));
     }
     return found;
@@ -106,7 +102,6 @@ class CatalogApi {
   static Future<int> countItems(
       {String? categoryId, bool featuredOnly = false}) async {
     final answer = await api.catalogue.countItems(
-      storeId: _store,
       categoryId: categoryId,
       featured: featuredOnly ? true : null,
     );
@@ -115,14 +110,14 @@ class CatalogApi {
 
   /// Home-screen banners, in display order.
   static Future<List<PromoBanner>> banners() async {
-    final rows = await api.catalogue.listBanners(storeId: _store);
+    final rows = await api.catalogue.listBanners();
     return [
       for (var i = 0; i < rows.length; i++) bannerFromApi(rows[i], i),
     ];
   }
 
   static Future<StoreSettings> settings() async =>
-      settingsFromApi(await api.tenancy.readStorefront(storeId: _store));
+      settingsFromApi(await api.shop.readStorefront());
 
   /// The signed-in person, or null when nobody is signed in.
   static Future<Profile?> myProfile() async {

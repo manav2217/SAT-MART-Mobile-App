@@ -2,6 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SAT MART API",
+    "description": "\nOwns all SAT MART data and rules. Used by the customer app, the staff\ndashboard and the shop-PC sync agent.\n\n## Sign-in\n\n| Caller | Sends |\n|---|---|\n| Customer, staff | `Authorization: Bearer <Supabase access token>` |\n| Sync agent | `Authorization: Bearer <agent key>` |\n| Scheduler | Google ID token, or `TASKS_TOKEN` outside production |\n\nThe API serves one shop. Customer paths that browse it are `/v1/shop/...` and\nneed no login. Staff paths are `/v1/admin/...` and need a staff role (403\notherwise). Role permissions are in `app/modules/shop/permissions.py`.\n\n## Conventions\n\n- **Money** is whole paise (`2700` = ₹27.00). Stock and GST rate are decimal strings.\n- **Paging:** pass `next_cursor` back as `cursor`. `null` means the last page.\n- **Images:** upload first (`POST .../images`), then save the returned `path`\n  as `image_path`. Responses carry a ready `image_url`.\n- **Placing an order** needs an `Idempotency-Key` header. Same key again returns\n  the same order (200 instead of 201).\n- **Synced items:** fields owned by the billing software cannot be changed here\n  (`409 item.managed_by_sync`).\n- **Caching:** public catalogue responses have `Cache-Control: public, max-age=30`.\n- **Body size:** 1 MB, image uploads 5 MB, sync batches 4 MB (`413 request.too_large`).\n\n## Errors\n\nEvery error is `application/problem+json` (RFC 9457):\n\n```json\n{\"status\": 409, \"code\": \"order.out_of_stock\", \"title\": \"Tata Salt is out of stock\",\n \"item_id\": \"...\", \"request_id\": \"...\"}\n```\n\nClients decide by `code`, never by `title`. `title` can be shown to the user.\n`request_id` matches the API log line.\n\n| Code | Status | Extra fields |\n|---|---|---|\n| `auth.invalid_token` | 401 | |\n| `auth.forbidden` | 403 | |\n| `<thing>.not_found` | 404 | |\n| `request.invalid` | 422 | `errors` |\n| `request.too_large` | 413 | |\n| `request.invalid_cursor` | 422 | |\n| `server.error` | 500 | |\n| `shop.closed` | 409 | |\n| `order.delivery_unavailable`, `order.pickup_unavailable` | 409 | |\n| `order.cod_unavailable`, `order.online_unavailable` | 409 | |\n| `order.address_required` | 422 | |\n| `order.pincode_not_served` | 409 | `pincode` |\n| `order.item_unavailable`, `order.out_of_stock` | 409 | `item_id` |\n| `order.insufficient_stock` | 409 | `item_id`, `available` |\n| `order.qty_limit` | 409 | `item_id`, `max_qty` |\n| `order.below_minimum` | 409 | `min_order_paise` |\n| `order.price_changed` | 409 | `total_paise` |\n| `order.too_many` | 429 | |\n| `order.too_many_open` | 409 | `max_open` |\n| `order.idempotency_key_reused` | 409 | |\n| `request.invalid_idempotency_key` | 422 | |\n| `order.already_in_progress`, `order.invalid_transition` | 409 | |\n| `order.awaiting_payment`, `order.already_paid`, `order.not_cash` | 409 | |\n| `order.not_out_yet`, `order.no_payment_due`, `order.no_refund_due` | 409 | |\n| `payment.not_configured` | 503 | |\n| `payment.provider_unavailable` | 502 | |\n| `payment.not_online`, `payment.already_paid` | 409 | |\n| `payment.order_closed`, `payment.window_closed` | 409 | |\n| `payment.verification_failed`, `payment.mismatch` | 422 | |\n| `invitation.wrong_code` | 422 | |\n| `invitation.too_many`, `address.too_many`, `agent_key.too_many` | 409 | |\n| `member.exists`, `member.last_owner`, `member.cannot_change_self` | 409 | |\n| `item.managed_by_sync` | 409 | |\n| `category.unknown` | 422 | |\n| `image.too_large`, `image.unsupported_type`, `image.invalid_path` | 413, 415, 422 | |\n| `image.storage_unavailable` | 502 | |\n| `auth.invalid_agent_key` | 401 | |\n| `sync_run.not_running` | 409 | |\n| `sync.mass_repricing` | 409 | `repriced`, `known` |\n",
     "version": "dev"
   },
   "paths": {
@@ -76,25 +77,13 @@
         ]
       }
     },
-    "/v1/stores/{store_id}": {
+    "/v1/shop": {
       "get": {
         "tags": [
-          "tenancy"
+          "shop"
         ],
         "summary": "Read Storefront",
-        "operationId": "read_storefront_v1_stores__store_id__get",
-        "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          }
-        ],
+        "operationId": "read_storefront_v1_shop_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -105,60 +94,28 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
     },
-    "/v1/stores/{store_id}/categories": {
+    "/v1/shop/categories": {
       "get": {
         "tags": [
           "catalogue"
         ],
         "summary": "List Categories",
-        "operationId": "list_categories_v1_stores__store_id__categories_get",
-        "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          }
-        ],
+        "operationId": "list_categories_v1_shop_categories_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/CategoryOut"
                   },
-                  "title": "Response List Categories V1 Stores  Store Id  Categories Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "array",
+                  "title": "Response List Categories V1 Shop Categories Get"
                 }
               }
             }
@@ -166,25 +123,15 @@
         }
       }
     },
-    "/v1/stores/{store_id}/items": {
+    "/v1/shop/items": {
       "get": {
         "tags": [
           "catalogue"
         ],
         "summary": "List Items",
         "description": "Items on sale. `q` matches part of the name, or a whole barcode.\n\n`ids` asks for particular items (a saved cart, a past order); ones no longer\non sale are simply left out. Keep `sort` the same from page to page.",
-        "operationId": "list_items_v1_stores__store_id__items_get",
+        "operationId": "list_items_v1_shop_items_get",
         "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          },
           {
             "name": "category_id",
             "in": "query",
@@ -319,25 +266,15 @@
         }
       }
     },
-    "/v1/stores/{store_id}/items/count": {
+    "/v1/shop/items/count": {
       "get": {
         "tags": [
           "catalogue"
         ],
         "summary": "Count Items",
         "description": "How many items on sale match, for \"128 items\" above a list.",
-        "operationId": "count_items_v1_stores__store_id__items_count_get",
+        "operationId": "count_items_v1_shop_items_count_get",
         "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          },
           {
             "name": "category_id",
             "in": "query",
@@ -414,13 +351,13 @@
         }
       }
     },
-    "/v1/stores/{store_id}/items/{item_id}": {
+    "/v1/shop/items/{item_id}": {
       "get": {
         "tags": [
           "catalogue"
         ],
         "summary": "Read Item",
-        "operationId": "read_item_v1_stores__store_id__items__item_id__get",
+        "operationId": "read_item_v1_shop_items__item_id__get",
         "parameters": [
           {
             "name": "item_id",
@@ -430,16 +367,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Item Id"
-            }
-          },
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
             }
           }
         ],
@@ -467,46 +394,24 @@
         }
       }
     },
-    "/v1/stores/{store_id}/banners": {
+    "/v1/shop/banners": {
       "get": {
         "tags": [
           "catalogue"
         ],
         "summary": "List Banners",
-        "operationId": "list_banners_v1_stores__store_id__banners_get",
-        "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          }
-        ],
+        "operationId": "list_banners_v1_shop_banners_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/BannerOut"
                   },
-                  "title": "Response List Banners V1 Stores  Store Id  Banners Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "array",
+                  "title": "Response List Banners V1 Shop Banners Get"
                 }
               }
             }
@@ -687,30 +592,20 @@
         }
       }
     },
-    "/v1/stores/{store_id}/orders": {
+    "/v1/orders": {
       "post": {
         "tags": [
           "orders"
         ],
         "summary": "Place Order",
-        "description": "Places an order at the store's current prices.\n\nSend the same `Idempotency-Key` again after a timeout or a lost connection:\nthe answer is the order that was already made, never a second one. For an\nonline order, call `POST /orders/{id}/payment` next.",
-        "operationId": "place_order_v1_stores__store_id__orders_post",
+        "description": "Places an order at the shop's current prices.\n\nSend the same `Idempotency-Key` again after a timeout or a lost connection:\nthe answer is the order that was already made, never a second one. For an\nonline order, call `POST /orders/{id}/payment` next.",
+        "operationId": "place_order_v1_orders_post",
         "security": [
           {
             "HTTPBearer": []
           }
         ],
         "parameters": [
-          {
-            "name": "store_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Store Id"
-            }
-          },
           {
             "name": "idempotency-key",
             "in": "header",
@@ -765,9 +660,7 @@
             }
           }
         }
-      }
-    },
-    "/v1/orders": {
+      },
       "get": {
         "tags": [
           "orders"
@@ -781,23 +674,6 @@
           }
         ],
         "parameters": [
-          {
-            "name": "store_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Store Id"
-            }
-          },
           {
             "name": "limit",
             "in": "query",
@@ -906,7 +782,7 @@
           "orders"
         ],
         "summary": "Cancel My Order",
-        "description": "Cancels an order the store has not started on. Its stock is freed.",
+        "description": "Cancels an order the shop has not started on. Its stock is freed.",
         "operationId": "cancel_my_order_v1_orders__order_id__cancel_post",
         "security": [
           {
@@ -1063,7 +939,7 @@
           "notifications"
         ],
         "summary": "Register Device",
-        "description": "Turns on push notifications for this device. Call again whenever the token changes.",
+        "description": "Turns on push notifications for this device. Call again whenever the token changes.\n\nA token belongs to whoever registered it last: on a shared phone the person\nsigned in now gets the notifications, even if the last one never signed out.\nTaking a token over needs the token itself, which only the device (and this\nAPI) knows, and would only send the taker's own notifications to that phone.",
         "operationId": "register_device_v1_me_devices_put",
         "requestBody": {
           "content": {
@@ -1530,18 +1406,6 @@
               }
             ],
             "title": "Location"
-          },
-          "store_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Store Id"
           }
         },
         "type": "object",
@@ -2131,11 +1995,6 @@
             "format": "uuid",
             "title": "Id"
           },
-          "store_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Store Id"
-          },
           "order_no": {
             "type": "integer",
             "title": "Order No"
@@ -2237,7 +2096,6 @@
         "type": "object",
         "required": [
           "id",
-          "store_id",
           "order_no",
           "status",
           "fulfillment",
@@ -2277,11 +2135,6 @@
             "format": "uuid",
             "title": "Id"
           },
-          "store_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Store Id"
-          },
           "order_no": {
             "type": "integer",
             "title": "Order No"
@@ -2311,7 +2164,6 @@
         "type": "object",
         "required": [
           "id",
-          "store_id",
           "order_no",
           "status",
           "fulfillment",
@@ -2427,7 +2279,7 @@
         ],
         "title": "PaymentStatus"
       },
-      "StoreRulesOut": {
+      "ShopRulesOut": {
         "properties": {
           "phone": {
             "anyOf": [
@@ -2517,36 +2369,25 @@
           "delivery_pincodes",
           "payment_window_minutes"
         ],
-        "title": "StoreRulesOut"
+        "title": "ShopRulesOut"
       },
       "Storefront": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
           "name": {
             "type": "string",
             "title": "Name"
           },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
           "rules": {
-            "$ref": "#/components/schemas/StoreRulesOut"
+            "$ref": "#/components/schemas/ShopRulesOut"
           }
         },
         "type": "object",
         "required": [
-          "id",
           "name",
-          "slug",
           "rules"
         ],
         "title": "Storefront",
-        "description": "What the customer app needs to show a store and its checkout."
+        "description": "What the customer app needs to show the shop and its checkout."
       },
       "ValidationError": {
         "properties": {

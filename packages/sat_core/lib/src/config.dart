@@ -13,15 +13,6 @@ class AppConfig {
   /// Address of the SAT MART API, e.g. https://api.example.in
   static const apiUrl = String.fromEnvironment('API_URL');
 
-  static const _storeId = String.fromEnvironment('STORE_ID');
-
-  /// Set only by tests (package:sat_core/testing.dart), which have no build
-  /// settings.
-  static String? storeIdForTest;
-
-  /// The store this build of the app shops at.
-  static String get storeId => storeIdForTest ?? _storeId;
-
   // Supabase is used for sign-in only (phone and one-time code). All data
   // comes from the API.
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -30,17 +21,14 @@ class AppConfig {
       String.fromEnvironment('STORE_NAME', defaultValue: 'SAT MART');
 
   static bool get isConfigured =>
-      apiUrl.isNotEmpty &&
-      storeId.isNotEmpty &&
-      supabaseUrl.isNotEmpty &&
-      supabaseAnonKey.isNotEmpty;
+      apiUrl.isNotEmpty && supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   static Future<void> init() async {
     if (!isConfigured) {
       throw StateError(
         'The app is not configured. Run with '
         '--dart-define-from-file=config/env.json '
-        '(API_URL, STORE_ID, SUPABASE_URL, SUPABASE_ANON_KEY).',
+        '(API_URL, SUPABASE_URL, SUPABASE_ANON_KEY).',
       );
     }
     // Accepts the new `sb_publishable_...` key (or a legacy anon key).

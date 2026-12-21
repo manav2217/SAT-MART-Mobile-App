@@ -13,9 +13,51 @@ class OrdersClient {
 
   final Dio _transport;
 
+  /// List My Orders
+  ///
+  /// The signed-in customer's orders, newest first.
+  Future<models.PageOrderSummary> listMyOrders({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Access token from the identity provider",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? limit,
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/v1/orders",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (limit != null) "limit": limit,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageOrderSummary.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Place Order
   ///
-  /// Places an order at the store's current prices.
+  /// Places an order at the shop's current prices.
   ///
   /// Send the same `Idempotency-Key` again after a timeout or a lost connection:
   /// the answer is the order that was already made, never a second one. For an
@@ -35,15 +77,11 @@ class OrdersClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
 
     /// A new random value per order, e.g. a UUID. Reuse it to retry.
     required String idempotencyKey,
     required models.OrderCreate body,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "POST",
       responseType: ResponseType.json,
@@ -59,56 +97,12 @@ class OrdersClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId) + "/orders",
+      "/v1/orders",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.OrderOut.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// List My Orders
-  ///
-  /// The signed-in customer's orders, newest first.
-  Future<models.PageOrderSummary> listMyOrders({
-    Map<String, Object?> extra = const {
-      "openapi.security": [
-        {"HTTPBearer": []},
-      ],
-      "openapi.securitySchemes": {
-        "HTTPBearer": {
-          "type": "http",
-          "scheme": "bearer",
-          "description": "Access token from the identity provider",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    String? storeId,
-    int? limit,
-    String? cursor,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/v1/orders",
-      options: _options,
-      queryParameters: <String, Object?>{
-        if (storeId != null) "store_id": storeId,
-        if (limit != null) "limit": limit,
-        if (cursor != null) "cursor": cursor,
-      },
-      cancelToken: cancelToken,
-    );
-    return models.PageOrderSummary.fromJson(
-      response.data as Map<String, Object?>,
-    );
   }
 
   /// Read My Order
@@ -149,7 +143,7 @@ class OrdersClient {
 
   /// Cancel My Order
   ///
-  /// Cancels an order the store has not started on. Its stock is freed.
+  /// Cancels an order the shop has not started on. Its stock is freed.
   Future<models.OrderOut> cancelMyOrder({
     Map<String, Object?> extra = const {
       "openapi.security": [

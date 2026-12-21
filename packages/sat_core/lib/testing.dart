@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import 'src/api/api_client.dart';
-import 'src/config.dart';
 
 /// One request the code under test made.
 class SentRequest {
@@ -89,7 +88,6 @@ DioException noConnection(RequestOptions options) => DioException(
 
 /// Points the app's API at [server] for the rest of the test.
 void useFakeServer(FakeServer server, {String? token = 'token-1'}) {
-  AppConfig.storeIdForTest = 'store-test';
   installApi(buildDio(
     baseUrl: 'https://api.test',
     token: () async => token,

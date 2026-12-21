@@ -15,6 +15,11 @@ class NotificationsClient {
   /// Register Device
   ///
   /// Turns on push notifications for this device. Call again whenever the token changes.
+  ///
+  /// A token belongs to whoever registered it last: on a shared phone the person
+  /// signed in now gets the notifications, even if the last one never signed out.
+  /// Taking a token over needs the token itself, which only the device (and this
+  /// API) knows, and would only send the taker's own notifications to that phone.
   Future<void> registerDevice({
     Map<String, Object?> extra = const {
       "openapi.security": [

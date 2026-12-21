@@ -20,11 +20,7 @@ class CatalogueClient {
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -33,7 +29,7 @@ class CatalogueClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId) + "/categories",
+      "/v1/shop/categories",
       options: _options,
       cancelToken: cancelToken,
     );
@@ -54,7 +50,6 @@ class CatalogueClient {
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
     String? categoryId,
     String? q,
     bool? featured,
@@ -63,9 +58,6 @@ class CatalogueClient {
     int? limit,
     String? cursor,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -74,7 +66,7 @@ class CatalogueClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId) + "/items",
+      "/v1/shop/items",
       options: _options,
       queryParameters: <String, Object?>{
         if (categoryId != null) "category_id": categoryId,
@@ -97,14 +89,10 @@ class CatalogueClient {
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
     String? categoryId,
     String? q,
     bool? featured,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -113,7 +101,7 @@ class CatalogueClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId) + "/items/count",
+      "/v1/shop/items/count",
       options: _options,
       queryParameters: <String, Object?>{
         if (categoryId != null) "category_id": categoryId,
@@ -131,11 +119,7 @@ class CatalogueClient {
     CancelToken? cancelToken,
     Options? options,
     required String itemId,
-    required String storeId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(itemId))) {
       throw ArgumentError('Invalid path segment.');
     }
@@ -147,10 +131,7 @@ class CatalogueClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" +
-          Uri.encodeComponent(storeId) +
-          "/items/" +
-          Uri.encodeComponent(itemId),
+      "/v1/shop/items/" + Uri.encodeComponent(itemId),
       options: _options,
       cancelToken: cancelToken,
     );
@@ -162,11 +143,7 @@ class CatalogueClient {
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -175,7 +152,7 @@ class CatalogueClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId) + "/banners",
+      "/v1/shop/banners",
       options: _options,
       cancelToken: cancelToken,
     );

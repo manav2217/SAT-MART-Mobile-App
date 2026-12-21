@@ -4,8 +4,8 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/storefront.dart' as models show Storefront;
 
-class TenancyClient {
-  TenancyClient(this._transport);
+class ShopClient {
+  ShopClient(this._transport);
 
   final Dio _transport;
 
@@ -14,11 +14,7 @@ class TenancyClient {
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required String storeId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(storeId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -27,7 +23,7 @@ class TenancyClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/v1/stores/" + Uri.encodeComponent(storeId),
+      "/v1/shop",
       options: _options,
       cancelToken: cancelToken,
     );

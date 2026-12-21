@@ -11,7 +11,6 @@ Map<String, Object?> orderJson({
 }) =>
     {
       'id': id,
-      'store_id': 'store-test',
       'order_no': 1001,
       'status': status,
       'fulfillment': 'pickup',
@@ -69,8 +68,7 @@ void main() {
       expect(placed.totalPaise, 5400);
       expect(placed.razorpay, isNull);
       final sent = server.requests.single;
-      expect(
-          '${sent.method} ${sent.path}', 'POST /v1/stores/store-test/orders');
+      expect('${sent.method} ${sent.path}', 'POST /v1/orders');
       expect(sent.headers['idempotency-key'], 'key-1');
       expect(sent.body, {
         'items': [
@@ -115,7 +113,7 @@ void main() {
           notes: 'Ring the bell');
 
       expect(server.requests.map((r) => '${r.method} ${r.path}'), [
-        'POST /v1/stores/store-test/orders',
+        'POST /v1/orders',
         'POST /v1/orders/o-1/payment',
       ]);
       expect((server.requests.first.body as Map)['address_id'], 'a-1');
@@ -251,12 +249,11 @@ void main() {
       expect(events.whereType<Exception>(), isEmpty);
     });
 
-    test('asks the API for this store\'s orders', () async {
+    test('asks the API for the customer\'s orders', () async {
       final server = FakeServer((_) => Answer(200, {
             'items': [
               {
                 'id': 'o-9',
-                'store_id': 'store-test',
                 'order_no': 1009,
                 'status': 'out_for_delivery',
                 'fulfillment': 'delivery',
@@ -272,8 +269,7 @@ void main() {
 
       final orders = await OrderService.myOrders().first;
 
-      expect(server.requests.single.uri.queryParameters,
-          {'store_id': 'store-test', 'limit': '50'});
+      expect(server.requests.single.uri.queryParameters, {'limit': '50'});
       final o = orders.single;
       expect(o.status, OrderStatus.outForDelivery);
       expect(o.totalPaise, 12550);

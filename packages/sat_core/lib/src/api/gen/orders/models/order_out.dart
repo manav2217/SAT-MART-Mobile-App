@@ -9,7 +9,6 @@ import 'payment_status.dart';
 class OrderOut {
   const OrderOut({
     required this.id,
-    required this.storeId,
     required this.orderNo,
     required this.status,
     required this.fulfillment,
@@ -46,7 +45,6 @@ class OrderOut {
     }
     return OrderOut(
       id: json["id"] as String,
-      storeId: json["store_id"] as String,
       orderNo: _readJsonInteger(json["order_no"]),
       status: OrderStatus.fromJson(json["status"]),
       fulfillment: Fulfillment.fromJson(json["fulfillment"]),
@@ -78,8 +76,6 @@ class OrderOut {
   }
 
   final String id;
-
-  final String storeId;
 
   final int orderNo;
 
@@ -113,7 +109,6 @@ class OrderOut {
 
   static const _knownKeys = <String>{
     "id",
-    "store_id",
     "order_no",
     "status",
     "fulfillment",
@@ -137,7 +132,6 @@ class OrderOut {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
-    "store_id": this.storeId,
     "order_no": this.orderNo,
     "status": this.status.toJson(),
     "fulfillment": this.fulfillment.toJson(),

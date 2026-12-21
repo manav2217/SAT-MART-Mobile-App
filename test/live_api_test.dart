@@ -4,8 +4,8 @@
 //   1. in the backend repo:  docker compose up -d --build
 //   2. here:  LIVE_API_URL=http://localhost:8000 flutter test test/live_api_test.dart
 //
-// It makes its own shop in the local database (named live-…), so it can be
-// run again and again.
+// It empties the local database's shop and sets it up again as "Live Mart",
+// so it can be run again and again. Never point it at a real server.
 @TestOn('vm')
 library;
 
@@ -22,6 +22,16 @@ import 'package:sat_core/sat_core.dart';
 
 final _url = Platform.environment['LIVE_API_URL'];
 final _backend = Platform.environment['BACKEND_DIR'] ?? '../backend';
+
+/// Everything the shop holds. Only ever run against the local Docker database.
+const _resetSql = '''
+TRUNCATE app.order_events, app.order_items, app.payments, app.orders, app.order_counters,
+  app.staff_notices, app.outbox_events, app.device_tokens, app.app_errors,
+  app.sync_runs, app.agent_keys, app.banners, app.items, app.categories,
+  app.invitations, app.memberships, app.addresses, app.users;
+DELETE FROM app.shop_settings;
+INSERT INTO app.shop_settings (id) VALUES (1);
+''';
 // The local API's signing secret (backend/docker-compose.yml). Not a secret.
 final _secret = Platform.environment['LOCAL_JWT_SECRET'] ??
     'local-development-secret-not-used-anywhere-else';
@@ -51,23 +61,29 @@ void main() {
   final owner = 'owner-live-$tag';
   final customer = 'customer-live-$tag';
   late Dio staff; // the owner, for setting the shop up
-  late String storeId;
   String? signedInAs;
   final ids = <String, String>{};
 
   setUpAll(() async {
-    final made = await Process.run(
-        'docker',
-        [
-          'compose', 'exec', '-T', 'api', 'python', '-m', 'app.cli',
-          'create-tenant', '--name', 'Live Mart', '--slug', 'live-$tag',
-          '--owner-subject', owner, //
-        ],
-        workingDirectory: _backend);
-    storeId = RegExp(r'store_id\s+(\S+)').firstMatch('${made.stdout}')![1]!;
+    // There is one shop: empty the local one, then set it up again.
+    Future<void> compose(List<String> args) async {
+      final done = await Process.run(
+          'docker', ['compose', 'exec', '-T', ...args],
+          workingDirectory: _backend);
+      if (done.exitCode != 0) throw StateError('${done.stderr}');
+    }
+
+    await compose([
+      'db', 'psql', '-U', 'satmart', '-d', 'satmart', //
+      '-v', 'ON_ERROR_STOP=1', '-c', _resetSql
+    ]);
+    await compose([
+      'api', 'python', '-m', 'app.cli', 'setup-shop', //
+      '--name', 'Live Mart', '--owner-subject', owner
+    ]);
 
     staff = Dio(BaseOptions(
-        baseUrl: '$_url/v1/admin/stores/$storeId',
+        baseUrl: '$_url/v1/admin',
         headers: {'Authorization': 'Bearer ${_token(owner)}'}));
     final kirana =
         await staff.post<Map>('/categories', data: {'name': 'Kirana'});
@@ -87,7 +103,6 @@ void main() {
       ids[name] = item.data!['id'] as String;
     }
 
-    AppConfig.storeIdForTest = storeId;
     installApi(buildDio(
         baseUrl: _url!,
         token: () async => signedInAs == null ? null : _token(signedInAs!)));

@@ -36,7 +36,6 @@ class ErrorReporter {
           location: p['p_location'] as String?,
           platform: p['p_platform'] as String?,
           appVersion: p['p_app_version'] as String?,
-          storeId: AppConfig.storeId.isEmpty ? null : AppConfig.storeId,
         ),
       );
 

@@ -47,7 +47,6 @@ class OrderService {
   }) async {
     final note = notes?.trim() ?? '';
     final order = await api.orders.placeOrder(
-      storeId: AppConfig.storeId,
       idempotencyKey: orderKey,
       body: gen.OrderCreate(
         items: [
@@ -114,7 +113,7 @@ class OrderService {
     await api.orders.cancelMyOrder(orderId: orderId);
   }
 
-  /// The signed-in customer's latest orders at this store, newest first,
+  /// The signed-in customer's latest orders, newest first,
   /// asked for again every [orderRefreshEvery] while someone is listening.
   ///
   /// A failed first load is an error on the stream. A failed refresh is not:
@@ -161,8 +160,7 @@ class OrderService {
   }
 
   static Future<List<Order>> _latestOrders() async {
-    final page =
-        await api.orders.listMyOrders(storeId: AppConfig.storeId, limit: 50);
+    final page = await api.orders.listMyOrders(limit: 50);
     return page.items.map(orderFromSummary).toList();
   }
 

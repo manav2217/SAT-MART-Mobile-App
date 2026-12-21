@@ -9,12 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const _exact = ['/v1/app-errors', '/v1/me'];
-const _under = [
-  '/v1/me/addresses',
-  '/v1/me/devices',
-  '/v1/orders',
-  '/v1/stores'
-];
+const _under = ['/v1/me/addresses', '/v1/me/devices', '/v1/orders', '/v1/shop'];
 
 bool _wanted(String path) =>
     _exact.contains(path) ||

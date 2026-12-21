@@ -12,7 +12,7 @@ import 'exports.dart'
         NotificationsClient,
         OrdersClient,
         PaymentsClient,
-        TenancyClient;
+        ShopClient;
 
 export 'exports.dart';
 
@@ -43,5 +43,5 @@ final class SatApi {
       clients.NotificationsClient(_client);
   late final clients.OrdersClient orders = clients.OrdersClient(_client);
   late final clients.PaymentsClient payments = clients.PaymentsClient(_client);
-  late final clients.TenancyClient tenancy = clients.TenancyClient(_client);
+  late final clients.ShopClient shop = clients.ShopClient(_client);
 }

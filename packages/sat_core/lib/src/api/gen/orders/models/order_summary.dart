@@ -8,7 +8,6 @@ import 'payment_status.dart';
 class OrderSummary {
   const OrderSummary({
     required this.id,
-    required this.storeId,
     required this.orderNo,
     required this.status,
     required this.fulfillment,
@@ -21,7 +20,6 @@ class OrderSummary {
 
   factory OrderSummary.fromJson(Map<String, Object?> json) => OrderSummary(
     id: json["id"] as String,
-    storeId: json["store_id"] as String,
     orderNo: _readJsonInteger(json["order_no"]),
     status: OrderStatus.fromJson(json["status"]),
     fulfillment: Fulfillment.fromJson(json["fulfillment"]),
@@ -36,8 +34,6 @@ class OrderSummary {
   );
 
   final String id;
-
-  final String storeId;
 
   final int orderNo;
 
@@ -55,7 +51,6 @@ class OrderSummary {
 
   static const _knownKeys = <String>{
     "id",
-    "store_id",
     "order_no",
     "status",
     "fulfillment",
@@ -71,7 +66,6 @@ class OrderSummary {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
-    "store_id": this.storeId,
     "order_no": this.orderNo,
     "status": this.status.toJson(),
     "fulfillment": this.fulfillment.toJson(),

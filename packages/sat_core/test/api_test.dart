@@ -195,7 +195,7 @@ void main() {
       expect(page.items.single.name, 'Atta');
       expect(page.next, 'c2');
       final sent = server.requests.single.uri;
-      expect(sent.path, '/v1/stores/${AppConfig.storeId}/items');
+      expect(sent.path, '/v1/shop/items');
       expect(sent.queryParameters, {
         'category_id': 'cat-1',
         'q': 'atta',
@@ -298,7 +298,6 @@ void main() {
 
     Map<String, Object?> orderJson(String status) => {
           'id': 'o-1',
-          'store_id': 's-1',
           'order_no': 1042,
           'status': status,
           'fulfillment': 'delivery',
@@ -351,7 +350,6 @@ void main() {
     test('a row of the order list does not make up a subtotal or fee', () {
       final o = orderFromSummary(gen.OrderSummary.fromJson({
         'id': 'o-1',
-        'store_id': 's-1',
         'order_no': 1042,
         'status': 'placed',
         'fulfillment': 'delivery',
@@ -370,11 +368,9 @@ void main() {
       expect(o.status, OrderStatus.placed);
     });
 
-    test('store rules', () {
+    test('shop rules', () {
       final s = settingsFromApi(gen.Storefront.fromJson({
-        'id': 's-1',
         'name': 'Test Mart',
-        'slug': 'test-mart',
         'rules': {
           'phone': '02692 123456',
           'address': null,

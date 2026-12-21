@@ -9,7 +9,6 @@ class AppErrorIn {
     this.platform,
     this.appVersion,
     this.location,
-    this.storeId,
     this.additionalProperties = const {},
   });
 
@@ -21,7 +20,6 @@ class AppErrorIn {
         ? json["app_version"] as String?
         : null,
     location: json.containsKey("location") ? json["location"] as String? : null,
-    storeId: json.containsKey("store_id") ? json["store_id"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,15 +36,12 @@ class AppErrorIn {
 
   final String? location;
 
-  final String? storeId;
-
   static const _knownKeys = <String>{
     "app",
     "message",
     "platform",
     "app_version",
     "location",
-    "store_id",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -59,6 +54,5 @@ class AppErrorIn {
     if (this.platform != null) "platform": this.platform,
     if (this.appVersion != null) "app_version": this.appVersion,
     if (this.location != null) "location": this.location,
-    if (this.storeId != null) "store_id": this.storeId,
   };
 }

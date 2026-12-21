@@ -7,7 +7,8 @@ Flutter. All data comes from the SAT MART API (the `backend` repository)
 through a Dart client generated from the API's own description. Supabase is
 used for sign-in only (phone number and one-time code).
 
-One build of the app shops at one store, chosen by `STORE_ID`.
+The app shops at the one shop the API runs (SAT MART); there is no shop to
+choose.
 
 How it fits with the API and the dashboard:
 [ARCHITECTURE.md](https://github.com/manav2217/SAT-MART-Backend/blob/main/ARCHITECTURE.md).
@@ -22,9 +23,8 @@ You need Flutter 3.50 or newer.
    | Setting | What it is |
    |---|---|
    | `API_URL` | Address of the API |
-   | `STORE_ID` | The store this build shops at |
    | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | The Supabase project used for sign-in. The publishable key, never the service key |
-   | `STORE_NAME` | Shown before the store's details have loaded |
+   | `STORE_NAME` | Shown before the shop's details have loaded |
    | `APP_VERSION` | Sent with error reports |
 
 2. Run:
@@ -39,8 +39,8 @@ gets no notifications. Neither file is committed.
 
 ### Against the API on this computer
 
-Start the API (`docker compose up -d --build` in `backend`), create a shop
-(see the backend README) and use, from the Android emulator:
+Start the API (`docker compose up -d --build` in `backend`), set up the shop
+(`setup-shop`, see the backend README) and use, from the Android emulator:
 
 ```
 "API_URL": "http://10.0.2.2:8000"
@@ -64,8 +64,9 @@ flutter test
 (cd packages/sat_core && flutter test)
 ```
 
-The app's data layer against a real running API, not a fake (it creates its
-own shop, named `live-…`, in the local database):
+The app's data layer against a real running API, not a fake. **It empties the
+local database's shop data** and sets the shop up again as "Live Mart", so
+run `setup-shop` again afterwards if you want your own local data back:
 
 ```bash
 LIVE_API_URL=http://localhost:8000 flutter test test/live_api_test.dart
@@ -88,10 +89,11 @@ shrinking and manifest problems.
 
   Then fill in `android/key.properties` (git-ignored) with `storeFile`,
   `storePassword`, `keyAlias=upload` and `keyPassword`.
-- **Store ids and names.** Both stores use id `com.satmart.app` and the name
-  `SAT MART` (`android/app/build.gradle.kts`, `AndroidManifest.xml`,
-  `ios/Runner/Info.plist`, Xcode > Runner > Signing & Capabilities). An id
-  cannot change after the first upload. Firebase's iOS app must use the same id.
+- **App id and name.** Google Play and the App Store both use the id
+  `com.satmart.app` and the name `SAT MART` (`android/app/build.gradle.kts`,
+  `AndroidManifest.xml`, `ios/Runner/Info.plist`, Xcode > Runner > Signing &
+  Capabilities). An id cannot change after the first upload. Firebase's iOS
+  app must use the same id.
 
 - **Play Console:** turn on Play App Signing; fill in the store listing,
   content rating, data safety (phone, name, addresses, orders; payments via
@@ -122,7 +124,8 @@ To try a release build on your phone without the upload key, add
 `--android-project-arg allowDebugSigning=true`. Never share that build.
 
 CI builds both release apps on every push with a throwaway key, to catch
-signing and shrinking problems early; those builds are not for the stores.
+signing and shrinking problems early; those builds are not for Google Play or
+the App Store.
 
 ## When the API changes
 
@@ -143,7 +146,9 @@ The client in `packages/sat_core/lib/src/api/gen` is generated. Do not edit it.
 3. Fix what no longer compiles, usually in `lib/src/api/mappers.dart`.
 
 The API must stay backward compatible: phones keep old versions of the app
-for months. Add fields and calls; do not rename or remove them.
+for months. Add fields and calls; do not rename or remove them. (The move to
+one shop in December 2026 removed the store addresses and `STORE_ID`. That was
+only safe because no version of the app had been released yet.)
 
 ## Layout
 
@@ -165,7 +170,7 @@ packages/sat_core/       shared code
 - **Stock.** The API tells how many are left only when few are. Otherwise the
   app knows "in stock" and the API checks the quantity when the order is placed.
 - **Live updates.** No realtime connection. Open order screens ask again every
-  20 seconds; the store's settings every 2 minutes; lists reload when the app
+  20 seconds; the shop's settings every 2 minutes; lists reload when the app
   comes back to the front. Notifications cover the rest.
 - **Placing an order twice.** Each attempt carries a random key. A retry after
   a lost connection sends the same key and gets the same order back.
